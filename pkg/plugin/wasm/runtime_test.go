@@ -398,9 +398,9 @@ func TestRuntimeDoesNotRetainSourcePackage(t *testing.T) {
 	data := archive(t, binary, "preprocess")
 	engine, err := wasm.New(context.Background(), wasm.Limits{InitTimeout: 30 * time.Second})
 	require.NoError(t, err)
-	defer engine.Close(context.Background())
+	defer engine.Close(context.Background()) // nolint:errcheck
 	instance, reference := loadCollectiblePackage(t, engine, data)
-	defer instance.Close(context.Background())
+	defer instance.Close(context.Background()) // nolint:errcheck
 	for range 10 {
 		goruntime.GC()
 		if reference.Value() == nil {
