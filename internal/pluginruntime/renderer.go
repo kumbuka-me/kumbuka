@@ -17,6 +17,12 @@ type Store interface {
 	plugincap.PublicUserSource
 }
 
+// RuntimeObserver provides invocation and memory measurements without exposing the metrics implementation.
+type RuntimeObserver interface {
+	wasm.InvocationObserver
+	wasm.MemoryObserver
+}
+
 // NewRenderer constructs the Markdown renderer and its WASM plugin runtime.
 func NewRenderer(
 	ctx context.Context,
@@ -24,7 +30,7 @@ func NewRenderer(
 	distribution plugin.Distribution,
 	secretCodec plugin.SecretCodec,
 	authorizeHTTP func(context.Context) bool,
-	invocationObserver wasm.InvocationObserver,
+	observer RuntimeObserver,
 	logger *slog.Logger,
 	version, commit string,
 ) (*markdown.Renderer, error) {
@@ -36,7 +42,8 @@ func NewRenderer(
 		wasm.WithUserDirectory(plugincap.PublicUsers{Source: store}),
 		wasm.WithSecretCodec(secretCodec),
 		wasm.WithHTTPAuthorizer(authorizeHTTP),
-		wasm.WithInvocationObserver(invocationObserver),
+		wasm.WithInvocationObserver(observer),
+		wasm.WithMemoryObserver(observer),
 		wasm.WithPermissions(
 			// pages:write only permits packages to declare the capability. Actual
 			// mutations stay request-scoped and require pages.update-content to be

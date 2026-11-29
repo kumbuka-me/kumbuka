@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -28,6 +29,16 @@ type Registry struct {
 	pluginInvocationErrors *prometheus.CounterVec
 	// pluginInvocationDuration observes executable plugin call duration.
 	pluginInvocationDuration *prometheus.HistogramVec
+	// pluginWASMMemory records the current total guest linear memory per plugin.
+	pluginWASMMemory *prometheus.GaugeVec
+	// pluginWASMActive counts live instantiated WASM guests per plugin.
+	pluginWASMActive *prometheus.GaugeVec
+	// pluginWASMMemoryPeak records the largest observed total memory per plugin.
+	pluginWASMMemoryPeak *prometheus.GaugeVec
+	// wasmMu serializes updates to overlapping instances of the same plugin.
+	wasmMu sync.Mutex
+	// wasmPlugins keeps per-instance memory state and per-plugin high-water marks.
+	wasmPlugins map[string]*wasmPluginState
 }
 
 // NewRegistry constructs Kumbuka's private Prometheus registry when enabled.
@@ -75,6 +86,18 @@ func NewRegistry(enabled bool, version, commit string) *Registry {
 		},
 		[]string{"plugin", "module", "stage"},
 	)
+	pluginWASMMemory := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "kumbuka_plugin_wasm_memory_bytes",
+		Help: "Current total WASM guest linear-memory size in bytes by plugin (not RSS).",
+	}, []string{"plugin_id"})
+	pluginWASMActive := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "kumbuka_plugin_wasm_active",
+		Help: "Number of active instantiated WASM guests by plugin.",
+	}, []string{"plugin_id"})
+	pluginWASMMemoryPeak := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "kumbuka_plugin_wasm_memory_peak_bytes",
+		Help: "Maximum observed concurrent WASM guest linear-memory total in bytes since the plugin became active.",
+	}, []string{"plugin_id"})
 	buildInfo := prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "kumbuka_build_info",
 		Help: "Kumbuka build information.",
@@ -93,6 +116,9 @@ func NewRegistry(enabled bool, version, commit string) *Registry {
 		pluginInvocations,
 		pluginInvocationErrors,
 		pluginInvocationDuration,
+		pluginWASMMemory,
+		pluginWASMActive,
+		pluginWASMMemoryPeak,
 		buildInfo,
 	)
 
@@ -104,6 +130,10 @@ func NewRegistry(enabled bool, version, commit string) *Registry {
 		pluginInvocations:        pluginInvocations,
 		pluginInvocationErrors:   pluginInvocationErrors,
 		pluginInvocationDuration: pluginInvocationDuration,
+		pluginWASMMemory:         pluginWASMMemory,
+		pluginWASMActive:         pluginWASMActive,
+		pluginWASMMemoryPeak:     pluginWASMMemoryPeak,
+		wasmPlugins:              make(map[string]*wasmPluginState),
 	}
 }
 

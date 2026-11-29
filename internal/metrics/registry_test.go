@@ -161,3 +161,52 @@ func scrapeMetrics(t *testing.T, registry *Registry) string {
 	require.NoError(t, response.Result().Body.Close())
 	return strings.TrimSpace(string(body))
 }
+
+func TestRegistryTracksWASMGuestMemoryAcrossOverlappingVersions(t *testing.T) {
+	t.Parallel()
+
+	registry := NewRegistry(true, "test", "test")
+	pluginID := "me.kumbuka.fixture"
+
+	registry.ObservePluginWASMInstance(pluginID, 101, true, 2<<20)
+	output := scrapeMetrics(t, registry)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_memory_bytes{plugin_id="me.kumbuka.fixture"} 2.097152e+06`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_active{plugin_id="me.kumbuka.fixture"} 1`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_memory_peak_bytes{plugin_id="me.kumbuka.fixture"} 2.097152e+06`)
+
+	// A rolling upgrade can have both guest versions alive at once.
+	registry.ObservePluginWASMInstance(pluginID, 102, true, 3<<20)
+	output = scrapeMetrics(t, registry)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_memory_bytes{plugin_id="me.kumbuka.fixture"} 5.24288e+06`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_active{plugin_id="me.kumbuka.fixture"} 2`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_memory_peak_bytes{plugin_id="me.kumbuka.fixture"} 5.24288e+06`)
+
+	// A guest can be discarded after a trap without disabling its plugin.
+	registry.ObservePluginWASMInstance(pluginID, 101, false, 999)
+	output = scrapeMetrics(t, registry)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_memory_bytes{plugin_id="me.kumbuka.fixture"} 3.145728e+06`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_active{plugin_id="me.kumbuka.fixture"} 1`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_memory_peak_bytes{plugin_id="me.kumbuka.fixture"} 5.24288e+06`)
+
+	// Closing the old guest must not remove the replacement's metrics.
+	registry.RemovePluginWASMInstance(pluginID, 101)
+	assert.Contains(t, scrapeMetrics(t, registry), `kumbuka_plugin_wasm_active{plugin_id="me.kumbuka.fixture"} 1`)
+
+	registry.RemovePluginWASMInstance(pluginID, 102)
+	output = scrapeMetrics(t, registry)
+	assert.NotContains(t, output, `kumbuka_plugin_wasm_memory_bytes{plugin_id="me.kumbuka.fixture"}`)
+	assert.NotContains(t, output, `kumbuka_plugin_wasm_active{plugin_id="me.kumbuka.fixture"}`)
+	assert.NotContains(t, output, `kumbuka_plugin_wasm_memory_peak_bytes{plugin_id="me.kumbuka.fixture"}`)
+}
+
+func TestRegistryWASMMetricsIgnoreDisabledCollectionAndUnknownRemoval(t *testing.T) {
+	t.Parallel()
+
+	registry := NewRegistry(false, "test", "test")
+	registry.ObservePluginWASMInstance("example", 1, true, 1<<20)
+	registry.RemovePluginWASMInstance("example", 1)
+
+	enabled := NewRegistry(true, "test", "test")
+	enabled.RemovePluginWASMInstance("example", 999)
+	assert.NotContains(t, scrapeMetrics(t, enabled), `kumbuka_plugin_wasm_active{plugin_id="example"}`)
+}

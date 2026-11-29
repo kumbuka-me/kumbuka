@@ -36,6 +36,8 @@ type Instance struct {
 	gate chan struct{}
 	// module holds the active WebAssembly module instance.
 	module api.Module
+	// memoryInstanceID uniquely identifies this executable guest across plugin upgrades.
+	memoryInstanceID uint64
 	// diagnostics captures bounded guest stderr for actionable crash messages.
 	diagnostics guestDiagnostics
 	// closed prevents calls after the instance has been shut down.
@@ -261,6 +263,9 @@ func (i *Instance) Close(ctx context.Context) error {
 	if i.compiled != nil {
 		err = errors.Join(err, i.compiled.Close(ctx))
 	}
+	if i.memoryInstanceID != 0 && i.runtime.memoryObserver != nil {
+		i.runtime.memoryObserver.RemovePluginWASMInstance(i.manifest.ID, i.memoryInstanceID)
+	}
 
 	i.module = nil
 	i.compiled = nil
@@ -306,6 +311,7 @@ func (i *Instance) invoke(ctx context.Context, request sdk.RenderRequest) (resul
 	i.diagnostics.Reset()
 	ctx = context.WithValue(ctx, callerKey{}, &invocationState{instance: i, remaining: 512})
 	result, err = i.call(ctx, request, metrics, renderprofile.FromContext(ctx) != nil)
+	i.observeWASMMemory()
 	if err != nil {
 		i.discardInvocationModule()
 		err = i.describeInvocationError(ctx, request, err)
@@ -393,8 +399,12 @@ func (i *Instance) ensureInvocationModule(ctx context.Context, metrics *renderpr
 	if i.compiled == nil {
 		return errors.New("plugin has no executable WASM module")
 	}
-	if i.module != nil && !i.module.IsClosed() {
-		return nil
+	if i.module != nil {
+		if !i.module.IsClosed() {
+			return nil
+		}
+		i.observeWASMMemory()
+		i.module = nil
 	}
 	started := time.Now()
 	err := i.instantiate(ctx)
@@ -408,6 +418,20 @@ func (i *Instance) discardInvocationModule() {
 		_ = i.module.Close(context.Background())
 	}
 	i.module = nil
+	i.observeWASMMemory()
+}
+
+// observeWASMMemory publishes guest linear-memory size, or an inactive sample after termination.
+// Calls occur under the instance invocation gate, except initial module construction.
+func (i *Instance) observeWASMMemory() {
+	if i.runtime.memoryObserver == nil || i.memoryInstanceID == 0 {
+		return
+	}
+	if i.module == nil || i.module.IsClosed() || i.module.Memory() == nil {
+		i.runtime.memoryObserver.ObservePluginWASMInstance(i.manifest.ID, i.memoryInstanceID, false, 0)
+		return
+	}
+	i.runtime.memoryObserver.ObservePluginWASMInstance(i.manifest.ID, i.memoryInstanceID, true, uint64(i.module.Memory().Size()))
 }
 
 // call writes one request into guest memory and decodes its bounded response.

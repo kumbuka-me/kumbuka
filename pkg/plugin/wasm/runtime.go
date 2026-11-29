@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kumbuka-me/kumbuka/pkg/plugin"
@@ -95,6 +96,18 @@ type InvocationObserver interface {
 	ObservePluginInvocation(pluginID, moduleID, stage string, duration time.Duration, err error)
 }
 
+// MemoryObserver receives snapshots of actual guest linear memory and instance lifecycle.
+// Instance IDs distinguish overlapping versions of a plugin during an upgrade.
+type MemoryObserver interface {
+	// ObservePluginWASMInstance records the current guest state after initialization or a call.
+	ObservePluginWASMInstance(pluginID string, instanceID uint64, active bool, memoryBytes uint64)
+	// RemovePluginWASMInstance forgets a fully unloaded plugin instance.
+	RemovePluginWASMInstance(pluginID string, instanceID uint64)
+}
+
+// nextWASMInstanceID gives each executable instance a process-unique identity.
+var nextWASMInstanceID atomic.Uint64
+
 // UserDirectory provides privacy-safe user lookup capabilities to plugins.
 type UserDirectory interface {
 	// Search returns enabled users matching one bounded query.
@@ -125,6 +138,8 @@ type Runtime struct {
 	logger *slog.Logger
 	// invocationObserver receives completed executable plugin call measurements.
 	invocationObserver InvocationObserver
+	// memoryObserver receives sampled guest memory and lifecycle changes.
+	memoryObserver MemoryObserver
 	// interpreter forces wazero's interpreter instead of AOT compilation.
 	interpreter bool
 }
@@ -158,9 +173,14 @@ func WithHTTPAuthorizer(authorize func(context.Context) bool) Option {
 // WithLogger enables runtime diagnostics such as initialization timings and plugin crash details. Timing messages use DEBUG level while crashes use ERROR.
 func WithLogger(logger *slog.Logger) Option { return func(r *Runtime) { r.logger = logger } }
 
-// WithInvocationObserver records completed executable plugin calls without coupling the runtime to a metrics implementation.
+// WithInvocationObserver records completed executable plugin calls without coupling the runtime to Prometheus.
 func WithInvocationObserver(observer InvocationObserver) Option {
 	return func(r *Runtime) { r.invocationObserver = observer }
+}
+
+// WithMemoryObserver records guest linear-memory size and lifecycle without coupling the runtime to Prometheus.
+func WithMemoryObserver(observer MemoryObserver) Option {
+	return func(r *Runtime) { r.memoryObserver = observer }
 }
 
 // WithInterpreter uses wazero's interpreter instead of AOT compilation. It is useful for tests that exercise guest behavior without benchmarking compilation.
@@ -253,6 +273,7 @@ func (r *Runtime) Load(ctx context.Context, pkg *pluginpackage.Package) (loaded 
 	}
 
 	instance.compiled = compiled
+	instance.memoryInstanceID = nextWASMInstanceID.Add(1)
 	initializeCtx, stop := context.WithTimeout(ctx, r.limits.InitTimeout)
 	defer stop()
 
@@ -326,6 +347,7 @@ func (i *Instance) instantiate(ctx context.Context) error {
 	}
 
 	i.module = module
+	i.observeWASMMemory()
 
 	return nil
 }
