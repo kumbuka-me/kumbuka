@@ -238,7 +238,7 @@ func (r *Runtime) Load(ctx context.Context, pkg *pluginpackage.Package) (loaded 
 		}
 	}
 
-	instance := &Instance{runtime: r, manifest: manifest, gate: make(chan struct{}, 1), packageAssets: pkg}
+	instance := &Instance{runtime: r, manifest: manifest, gate: make(chan struct{}, 1), packageAssets: rendererAssets(pkg)}
 	if !manifest.RequiresWASM() {
 		return instance, nil
 	}
@@ -354,4 +354,22 @@ func validHostImport(namespace, name string, function api.FunctionDefinition) bo
 	params := []api.ValueType{api.ValueTypeI32, api.ValueTypeI32, api.ValueTypeI32, api.ValueTypeI32}
 	results := []api.ValueType{api.ValueTypeI32}
 	return matchesSignature(function, params, results)
+}
+
+// rendererAssets copies only assets accepted by the headless rendering capability.
+// The package and its WASM bytes are free to be collected after loading.
+func rendererAssets(pkg *pluginpackage.Package) map[string][]byte {
+	if !slices.Contains(pkg.Manifest().Permissions, "artifacts:write") {
+		return nil
+	}
+	assets := make(map[string][]byte)
+	for _, name := range pkg.AssetNames() {
+		if validArtifactScriptName(name) {
+			data, err := pkg.Asset(name)
+			if err == nil {
+				assets[name] = data
+			}
+		}
+	}
+	return assets
 }

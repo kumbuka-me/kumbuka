@@ -10,10 +10,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+	"weak"
 
 	"github.com/kumbuka-me/kumbuka/pkg/markdown"
 	"github.com/kumbuka-me/kumbuka/pkg/plugin"
@@ -388,4 +390,34 @@ func TestRuntimeRejectsMissingABI(t *testing.T) {
 	defer func() { _ = runtime.Close(context.Background()) }()
 	_, err = runtime.Load(context.Background(), pkg)
 	require.ErrorContains(t, err, "memory")
+}
+
+func TestRuntimeDoesNotRetainSourcePackage(t *testing.T) {
+	binary, err := fixtureWASM()
+	require.NoError(t, err)
+	data := archive(t, binary, "preprocess")
+	engine, err := wasm.New(context.Background(), wasm.Limits{InitTimeout: 30 * time.Second})
+	require.NoError(t, err)
+	defer engine.Close(context.Background())
+	instance, reference := loadCollectiblePackage(t, engine, data)
+	defer instance.Close(context.Background())
+	for range 10 {
+		goruntime.GC()
+		if reference.Value() == nil {
+			break
+		}
+	}
+	require.Nil(t, reference.Value(), "warm instances must not retain the source package")
+	_ = instance.Contributions()
+	goruntime.KeepAlive(instance)
+}
+
+//go:noinline
+func loadCollectiblePackage(t *testing.T, engine *wasm.Runtime, data []byte) (plugin.Instance, weak.Pointer[pluginpackage.Package]) {
+	t.Helper()
+	pkg, err := pluginpackage.Read(data)
+	require.NoError(t, err)
+	instance, err := engine.Load(context.Background(), pkg)
+	require.NoError(t, err)
+	return instance, weak.Make(pkg)
 }

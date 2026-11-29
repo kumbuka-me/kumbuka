@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 
 	"github.com/kumbuka-me/kumbuka/pkg/ascii"
@@ -22,9 +23,9 @@ func (r *Runtime) renderArtifact(ctx context.Context, caller *Instance, data jso
 	if !validArtifactScriptName(request.Script) || len(request.Source) == 0 || len(request.Source) > 64<<10 || len(request.Theme) > 64 {
 		return nil, errors.New("invalid artifact render parameters")
 	}
-	code, err := caller.packageAssets.Asset(request.Script)
-	if err != nil {
-		return nil, fmt.Errorf("load plugin renderer asset: %w", err)
+	code, ok := caller.packageAssets[request.Script]
+	if !ok {
+		return nil, fmt.Errorf("load plugin renderer asset: %w", fs.ErrNotExist)
 	}
 	if caller.artifactEngine == nil {
 		caller.artifactEngine = &renderartifact.Engine{}

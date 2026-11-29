@@ -22,8 +22,8 @@ import (
 
 // Instance serializes calls into a reactor. The gate is released before host Markdown rendering, so recursive blocks never re-enter a suspended guest.
 type Instance struct {
-	// packageAssets is the caller's verified plugin package for private renderer scripts.
-	packageAssets *pluginpackage.Package
+	// packageAssets retains only private renderer scripts, never the source WASM package.
+	packageAssets map[string][]byte
 	// artifactEngine owns the caller's isolated and reusable JavaScript runtime.
 	artifactEngine *renderartifact.Engine
 	// runtime owns executable plugin runtime operations.
@@ -262,6 +262,10 @@ func (i *Instance) Close(ctx context.Context) error {
 		err = errors.Join(err, i.compiled.Close(ctx))
 	}
 
+	i.module = nil
+	i.compiled = nil
+	i.packageAssets = nil
+	i.artifactEngine = nil
 	return err
 }
 

@@ -8,13 +8,8 @@ import (
 	"github.com/tetratelabs/wazero"
 )
 
-// Cache immutable decoded/compiled modules, not just machine code. Repeated
-// CompileModule calls otherwise decode multi-megabyte Go binaries each time.
-// Leases keep evicted modules alive until their last instance closes. All
-// instances still own separate linear memory and request capabilities.
-// Keep enough entries for the complete bundled set plus upgrade/test headroom.
-const retainedCodeLimit = 32
-
+// Share immutable compiled modules only while live instances own them. Enabled
+// plugins stay warm; the last lease releases replaced or disabled code immediately.
 var retainedCode []*codeEntry
 var codeMu sync.Mutex
 
@@ -28,8 +23,6 @@ type codeEntry struct {
 	module wazero.CompiledModule
 	// refs counts active instances leasing this compiled module.
 	refs int
-	// retired marks an evicted entry waiting for active leases to close.
-	retired bool
 }
 
 // compiledLease keeps cached compiled code alive while an instance uses it.
@@ -51,25 +44,31 @@ func (l *compiledLease) Close(ctx context.Context) error {
 			return
 		}
 
-		module := releaseRetiredCode(l.entry)
-		if module != nil {
-			err = module.Close(ctx)
-		}
+		err = releaseCompiledCode(ctx, l.entry)
+		l.CompiledModule = nil
+		l.entry = nil
 	})
 	return err
 }
 
-// releaseRetiredCode releases one cache lease and returns code that became unreferenced while retired. Resource cleanup deliberately happens after the caller leaves the global cache lock.
-func releaseRetiredCode(entry *codeEntry) wazero.CompiledModule {
+// releaseCompiledCode closes the final lease under the cache lock so a new
+// acquisition cannot race deletion of the shared engine's compiled code.
+func releaseCompiledCode(ctx context.Context, entry *codeEntry) error {
 	codeMu.Lock()
 	defer codeMu.Unlock()
-
 	entry.refs--
-	if entry.retired && entry.refs == 0 {
-		return entry.module
+	if entry.refs != 0 {
+		return nil
 	}
-
-	return nil
+	for index, cached := range retainedCode {
+		if cached == entry {
+			retainedCode = append(retainedCode[:index], retainedCode[index+1:]...)
+			break
+		}
+	}
+	err := entry.module.Close(ctx)
+	entry.module = nil
+	return err
 }
 
 // compile prepares guest code. Compiler mode reuses immutable compiled modules across runtimes and single-flights cache misses; interpreter modules stay runtime-local because interpreter runtimes do not share a compilation engine.
@@ -114,33 +113,18 @@ func (r *Runtime) compile(ctx context.Context, binary []byte) (*compiledLease, e
 		return nil, err
 	}
 
-	entry, evicted := retainCompiledCode(digest, r.limits.MemoryPages, module)
-	if evicted != nil {
-		_ = evicted.Close(context.Background())
-	}
+	entry := retainCompiledCode(digest, r.limits.MemoryPages, module)
 
 	return &compiledLease{CompiledModule: module, entry: entry}, nil
 }
 
-// retainCompiledCode publishes compiled code and returns an unreferenced eviction for cleanup after the cache lock is released.
-func retainCompiledCode(digest [32]byte, pages uint32, module wazero.CompiledModule) (*codeEntry, wazero.CompiledModule) {
+// retainCompiledCode records the first active owner of a compiled module.
+func retainCompiledCode(digest [32]byte, pages uint32, module wazero.CompiledModule) *codeEntry {
 	codeMu.Lock()
 	defer codeMu.Unlock()
-
-	var evicted wazero.CompiledModule
-	if len(retainedCode) >= retainedCodeLimit {
-		entry := retainedCode[0]
-		entry.retired = true
-		if entry.refs == 0 {
-			evicted = entry.module
-		}
-		retainedCode = retainedCode[1:]
-	}
-
 	entry := &codeEntry{digest: digest, pages: pages, module: module, refs: 1}
 	retainedCode = append(retainedCode, entry)
-
-	return entry, evicted
+	return entry
 }
 
 // retainedLease returns a lease for cached code and promotes it to the most recently used position. The caller receives its own reference count.

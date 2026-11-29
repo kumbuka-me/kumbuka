@@ -291,3 +291,28 @@ func TestConcurrentBootstrapUsesWinningInstallation(t *testing.T) {
 		})
 	}
 }
+
+func TestUpgradeRetiresOldVersionAfterActiveRender(t *testing.T) {
+	ctx := context.Background()
+	id := "io.warm-upgrade"
+	store := testStore(t, inventoryArchive(t, id, "1.0.0", true, ""), true)
+	engine := &observedRuntime{}
+	registry := &Registry{}
+	manager := NewManager(registry, engine, WithStore(store))
+	require.NoError(t, manager.Bootstrap(ctx, nil))
+	original := engine.instances[0]
+	_, release := registry.AcquireRenderPlan()
+	defer release()
+	_, err := manager.Upgrade(ctx, id, inventoryArchive(t, id, "2.0.0", true, ""))
+	require.NoError(t, err)
+	require.Len(t, engine.instances, 2)
+	require.False(t, original.closed, "in-flight render must keep its old instance")
+	require.False(t, engine.instances[1].closed, "replacement is already initialized and warm")
+	require.Equal(t, "2.0.0", manager.Plugins()[0].Manifest.Version)
+	require.Len(t, manager.retirements, 1)
+	release()
+	<-manager.retirements[0].done
+	require.True(t, original.closed)
+	require.False(t, engine.instances[1].closed)
+	require.NoError(t, manager.Close(ctx))
+}
