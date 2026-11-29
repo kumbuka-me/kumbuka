@@ -13,7 +13,7 @@ require (
 	github.com/go-quickjs/go-quickjs v0.45.2
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/kaugesaar/lucide-go v0.46.0
-	github.com/kumbuka-me/sdk v0.32.0
+	github.com/kumbuka-me/sdk v0.32.1
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/pmezard/go-difflib v1.0.0
