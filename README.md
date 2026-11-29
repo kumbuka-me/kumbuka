@@ -59,12 +59,33 @@ Kumbuka can be configured using command-line flags or environment variables. Env
 | `--database-url`              | `KUMBUKA__DATABASE_URL`              | —                       |
 | `--read-only`                 | `KUMBUKA__READ_ONLY`                 | `false`                 |
 | `--trusted-proxy-cidrs`       | `KUMBUKA__TRUSTED_PROXY_CIDRS`       | empty                   |
+| `--wasm-engine`              | `KUMBUKA__WASM_ENGINE`              | `compiler`              |
+| `--enable-heap-profiling`    | `KUMBUKA__ENABLE_HEAP_PROFILING`    | `false`                 |
 
 The management listener exposes `GET /healthz`, `GET /readyz`, and, unless disabled, `GET /metrics`. It is separate from the public application listener and is not mounted below `--route-prefix`.
 
 When using proxy authentication, configure `--trusted-proxy-cidrs` with the CIDRs of the **immediate trusted ingress peers**. Requests from any other peer cannot authenticate through identity headers. Your ingress must strip client-supplied identity headers before setting its own. Without a trusted CIDR list, proxy authentication cannot be enabled; local and OIDC modes are unaffected. A sole `*` permits every valid immediate peer (never mix it with CIDRs). **Only use `*` when network policy prevents direct access except through the identity-verifying proxy.** A startup warning is logged for wildcard trust.
 
 For all available settings and deployment options, see **[kumbuka.me](https://kumbuka.me/configuration/runtime/)**.
+
+## WASM memory diagnostics (development)
+
+The default `--wasm-engine=compiler` uses wazero's native-code compiler and shared compilation cache. To compare plugin startup and memory overhead with the interpreter, restart **the same database and plugin configuration** using either engine:
+
+```sh
+make run RUN_ARGS="--wasm-engine=compiler --enable-heap-profiling"
+# Restart separately for the second measurement:
+make run RUN_ARGS="--wasm-engine=interpreter --enable-heap-profiling"
+```
+
+Use `make ports` to find your dynamically allocated local management port. When heap profiling is enabled, only requests from the loopback interface can download `GET /debug/pprof/heap`; the endpoint is never added to the application listener, is not route-prefixed, and is off by default. **Heap profiles can contain sensitive application data**; do not expose the management listener through a public proxy.
+
+```sh
+curl -fsS 'http://127.0.0.1:<management-port>/debug/pprof/heap?gc=1' -o heap.pb.gz
+go tool pprof -top -inuse_space heap.pb.gz
+```
+
+Compare post-startup RSS, Go heap usage, page-render latency, and plugin-call duration under equivalent workloads. `-inuse_space` estimates live Go allocations; neither this profile nor guest WASM linear-memory metrics directly measure wazero's native executable mappings. The interpreter is a diagnostic alternative and may be substantially slower; do not assume that it is suitable for production without benchmarking.
 
 ## Ecosystem
 

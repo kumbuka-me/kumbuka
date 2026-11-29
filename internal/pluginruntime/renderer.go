@@ -34,11 +34,9 @@ func NewRenderer(
 	observer RuntimeObserver,
 	logger *slog.Logger,
 	version, commit string,
+	useInterpreter bool,
 ) (*markdown.Renderer, error) {
-	renderer, err := markdown.NewWithPluginStore(
-		ctx,
-		store,
-		distribution,
+	options := []wasm.Option{
 		wasm.WithStorage(store),
 		wasm.WithUserDirectory(plugincap.PublicUsers{Source: store}),
 		wasm.WithSecretCodec(secretCodec),
@@ -65,7 +63,12 @@ func NewRenderer(
 			"artifacts:write",
 		),
 		wasm.WithLogger(logger),
-	)
+	}
+	if useInterpreter {
+		options = append(options, wasm.WithInterpreter())
+	}
+
+	renderer, err := markdown.NewWithPluginStore(ctx, store, distribution, options...)
 	if err != nil {
 		return nil, err
 	}

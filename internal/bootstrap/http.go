@@ -46,6 +46,7 @@ func NewHTTPConfig(
 			MetricsEnabled:         !cfg.Observability.DisableMetrics,
 			Metrics:                infrastructure.metrics,
 			PerformanceDiagnostics: cfg.Observability.PerformanceDiagnostics,
+			EnableHeapProfiling:    cfg.EnableHeapProfiling,
 		},
 
 		AuthenticationConfig: httpserver.AuthenticationConfig{

@@ -267,6 +267,7 @@ func (a *Application) configurePluginRuntime(
 		logger.With("component", "plugins"),
 		version,
 		commit,
+		cfg.WASMEngine == "interpreter",
 	)
 	if err != nil {
 		return fmt.Errorf("create plugin runtime: %w", err)

@@ -670,6 +670,68 @@ func TestOIDCFlags(t *testing.T) {
 	})
 }
 
+// TestWASMEngineDiagnostics verifies compiler-mode defaults and explicit benchmark selection.
+func TestWASMEngineDiagnostics(t *testing.T) {
+	t.Run("compiler by default", func(t *testing.T) {
+		cfg, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka"})
+		require.NoError(t, err)
+		assert.Equal(t, "compiler", cfg.WASMEngine)
+	})
+
+	t.Run("interpreter from flag", func(t *testing.T) {
+		config, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka", "--wasm-engine=interpreter"})
+		require.NoError(t, err)
+		assert.Equal(t, "interpreter", config.WASMEngine)
+	})
+
+	t.Run("interpreter from environment", func(t *testing.T) {
+		t.Setenv("KUMBUKA__WASM_ENGINE", "interpreter")
+		config, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka"})
+		require.NoError(t, err)
+		assert.Equal(t, "interpreter", config.WASMEngine)
+	})
+
+	t.Run("flag overrides environment", func(t *testing.T) {
+		t.Setenv("KUMBUKA__WASM_ENGINE", "interpreter")
+		config, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka", "--wasm-engine=compiler"})
+		require.NoError(t, err)
+		assert.Equal(t, "compiler", config.WASMEngine)
+	})
+
+	t.Run("reject unknown engine", func(t *testing.T) {
+		_, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka", "--wasm-engine=jit"})
+		require.ErrorContains(t, err, "expected compiler or interpreter")
+	})
+
+	t.Run("reject unknown engine from environment", func(t *testing.T) {
+		t.Setenv("KUMBUKA__WASM_ENGINE", "jit")
+		_, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka"})
+		require.ErrorContains(t, err, "expected compiler or interpreter")
+	})
+}
+
+// TestHeapProfilingConfiguration verifies profiling remains opt-in.
+func TestHeapProfilingConfiguration(t *testing.T) {
+	t.Run("disabled by default", func(t *testing.T) {
+		config, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka"})
+		require.NoError(t, err)
+		assert.False(t, config.EnableHeapProfiling)
+	})
+
+	t.Run("enabled from flag", func(t *testing.T) {
+		config, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka", "--enable-heap-profiling"})
+		require.NoError(t, err)
+		assert.True(t, config.EnableHeapProfiling)
+	})
+
+	t.Run("enabled from environment", func(t *testing.T) {
+		t.Setenv("KUMBUKA__ENABLE_HEAP_PROFILING", "true")
+		config, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka"})
+		require.NoError(t, err)
+		assert.True(t, config.EnableHeapProfiling)
+	})
+}
+
 func TestPerformanceDiagnostics(t *testing.T) {
 	t.Run("disabled by default", func(t *testing.T) {
 		t.Setenv("KUMBUKA__PERFORMANCE_DIAGNOSTICS", "")

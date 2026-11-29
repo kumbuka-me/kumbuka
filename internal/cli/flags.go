@@ -2,6 +2,7 @@
 package cli
 
 import (
+	"fmt"
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -41,6 +42,10 @@ type Flags struct {
 	ReadOnly bool
 	// ThemeDirectory optionally overlays embedded themes with TOML files from disk.
 	ThemeDirectory string
+	// WASMEngine selects compiler or interpreter mode for runtime comparisons.
+	WASMEngine string
+	// EnableHeapProfiling exposes the heap profile on the loopback-only management diagnostic route.
+	EnableHeapProfiling bool
 	// Overrides records configuration values explicitly overridden by flags or environment variables.
 	Overrides tinyflags.Overrides
 }
@@ -73,9 +78,13 @@ func Parse(args []string, version string) (flags Flags, err error) {
 
 	registerApplicationFlags(tf, &flags)
 	registerServiceFlags(tf, &flags)
+	registerDiagnosticFlags(tf, &flags)
 
 	if err := tf.Parse(args); err != nil {
 		return Flags{}, err
+	}
+	if flags.WASMEngine != "compiler" && flags.WASMEngine != "interpreter" {
+		return Flags{}, fmt.Errorf("invalid WASM engine %q: expected compiler or interpreter", flags.WASMEngine)
 	}
 
 	finalizeServer()
@@ -137,5 +146,27 @@ func registerServiceFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 	).
 		Section(sectionServices).
 		Validate(tinyflags.NonNegative[time.Duration]()).
+		Value()
+}
+
+// registerDiagnosticFlags registers opt-in runtime benchmarking and heap diagnostics.
+func registerDiagnosticFlags(tf *tinyflags.FlagSet, cfg *Flags) {
+	tf.StringVar(
+		&cfg.WASMEngine,
+		"wasm-engine",
+		"compiler",
+		"WASM execution engine for diagnostics: compiler (default) or interpreter",
+	).
+		Section(appkitconfig.SectionLogging).
+		Placeholder("ENGINE").
+		Value()
+
+	tf.BoolVar(
+		&cfg.EnableHeapProfiling,
+		"enable-heap-profiling",
+		false,
+		"Expose the Go heap profile to loopback clients on the management listener",
+	).
+		Section(appkitconfig.SectionLogging).
 		Value()
 }

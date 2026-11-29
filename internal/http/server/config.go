@@ -51,6 +51,8 @@ type InfrastructureConfig struct {
 	Metrics endpoint.Metrics
 	// PerformanceDiagnostics enables request tracing and browser-facing timing diagnostics.
 	PerformanceDiagnostics bool
+	// EnableHeapProfiling allows loopback clients to download heap profiles from the management listener.
+	EnableHeapProfiling bool
 }
 
 // AuthenticationConfig contains browser and API authentication adapters.
