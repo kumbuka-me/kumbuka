@@ -39,6 +39,22 @@ type Registry struct {
 	wasmMu sync.Mutex
 	// wasmPlugins keeps per-instance memory state and per-plugin high-water marks.
 	wasmPlugins map[string]*wasmPluginState
+	// pluginCompiledModules counts distinct leased compiled modules for each plugin.
+	pluginCompiledModules *prometheus.GaugeVec
+	// pluginCompiledSourceBytes records unique input-WASM byte sizes by plugin, not machine-code bytes.
+	pluginCompiledSourceBytes *prometheus.GaugeVec
+	// pluginCompiledLeases counts outstanding compiled-code leases by plugin.
+	pluginCompiledLeases *prometheus.GaugeVec
+	// compiledModules counts distinct compiled modules leased across all plugins.
+	compiledModules prometheus.Gauge
+	// compiledSourceBytes totals unique input-WASM byte sizes across all plugins.
+	compiledSourceBytes prometheus.Gauge
+	// compiledLeases counts all outstanding compiled-code leases.
+	compiledLeases prometheus.Gauge
+	// compiledMu protects compiled-module ownership state across concurrent upgrades.
+	compiledMu sync.Mutex
+	// compiledPlugins tracks compiled-code leases by plugin and instance ID.
+	compiledPlugins map[string]map[uint64]compiledModuleState
 }
 
 // NewRegistry constructs Kumbuka's private Prometheus registry when enabled.
@@ -98,6 +114,30 @@ func NewRegistry(enabled bool, version, commit string) *Registry {
 		Name: "kumbuka_plugin_wasm_memory_peak_bytes",
 		Help: "Maximum observed concurrent WASM guest linear-memory total in bytes since the plugin became active.",
 	}, []string{"plugin_id"})
+	pluginCompiledModules := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "kumbuka_plugin_wasm_compiled_modules",
+		Help: "Distinct compiled WASM modules currently leased by each plugin; excludes unleased wazero cache entries.",
+	}, []string{"plugin_id"})
+	pluginCompiledSourceBytes := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "kumbuka_plugin_wasm_compiled_source_bytes",
+		Help: "Bytes of distinct input WASM binaries for compiled modules currently leased by each plugin; not native compiled code or RSS.",
+	}, []string{"plugin_id"})
+	pluginCompiledLeases := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "kumbuka_plugin_wasm_compiled_leases",
+		Help: "Number of outstanding compiled-code leases held by each plugin, including overlapping versions.",
+	}, []string{"plugin_id"})
+	compiledModules := prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "kumbuka_wasm_compiled_modules",
+		Help: "Distinct compiled WASM modules currently leased by executable plugins, excluding unleased wazero cache entries.",
+	})
+	compiledSourceBytes := prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "kumbuka_wasm_compiled_source_bytes",
+		Help: "Bytes of distinct input WASM binaries currently associated with compiled-code leases; not native compiled code or RSS.",
+	})
+	compiledLeases := prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "kumbuka_wasm_compiled_leases",
+		Help: "Outstanding compiled-code leases held by executable plugins.",
+	})
 	buildInfo := prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "kumbuka_build_info",
 		Help: "Kumbuka build information.",
@@ -119,21 +159,34 @@ func NewRegistry(enabled bool, version, commit string) *Registry {
 		pluginWASMMemory,
 		pluginWASMActive,
 		pluginWASMMemoryPeak,
+		pluginCompiledModules,
+		pluginCompiledSourceBytes,
+		pluginCompiledLeases,
+		compiledModules,
+		compiledSourceBytes,
+		compiledLeases,
 		buildInfo,
 	)
 
 	return &Registry{
-		enabled:                  true,
-		registry:                 registry,
-		httpRequests:             httpRequests,
-		httpDuration:             httpDuration,
-		pluginInvocations:        pluginInvocations,
-		pluginInvocationErrors:   pluginInvocationErrors,
-		pluginInvocationDuration: pluginInvocationDuration,
-		pluginWASMMemory:         pluginWASMMemory,
-		pluginWASMActive:         pluginWASMActive,
-		pluginWASMMemoryPeak:     pluginWASMMemoryPeak,
-		wasmPlugins:              make(map[string]*wasmPluginState),
+		enabled:                   true,
+		registry:                  registry,
+		httpRequests:              httpRequests,
+		httpDuration:              httpDuration,
+		pluginInvocations:         pluginInvocations,
+		pluginInvocationErrors:    pluginInvocationErrors,
+		pluginInvocationDuration:  pluginInvocationDuration,
+		pluginWASMMemory:          pluginWASMMemory,
+		pluginWASMActive:          pluginWASMActive,
+		pluginWASMMemoryPeak:      pluginWASMMemoryPeak,
+		wasmPlugins:               make(map[string]*wasmPluginState),
+		pluginCompiledModules:     pluginCompiledModules,
+		pluginCompiledSourceBytes: pluginCompiledSourceBytes,
+		pluginCompiledLeases:      pluginCompiledLeases,
+		compiledModules:           compiledModules,
+		compiledSourceBytes:       compiledSourceBytes,
+		compiledLeases:            compiledLeases,
+		compiledPlugins:           make(map[string]map[uint64]compiledModuleState),
 	}
 }
 

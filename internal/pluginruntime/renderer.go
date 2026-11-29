@@ -17,10 +17,11 @@ type Store interface {
 	plugincap.PublicUserSource
 }
 
-// RuntimeObserver provides invocation and memory measurements without exposing the metrics implementation.
+// RuntimeObserver provides invocation, guest-memory and compiled-code measurements without exposing Prometheus.
 type RuntimeObserver interface {
 	wasm.InvocationObserver
 	wasm.MemoryObserver
+	wasm.CompiledModuleObserver
 }
 
 // NewRenderer constructs the Markdown renderer and its WASM plugin runtime.
@@ -44,6 +45,7 @@ func NewRenderer(
 		wasm.WithHTTPAuthorizer(authorizeHTTP),
 		wasm.WithInvocationObserver(observer),
 		wasm.WithMemoryObserver(observer),
+		wasm.WithCompiledModuleObserver(observer),
 		wasm.WithPermissions(
 			// pages:write only permits packages to declare the capability. Actual
 			// mutations stay request-scoped and require pages.update-content to be

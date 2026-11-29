@@ -59,3 +59,13 @@ func TestCompiledCodeConcurrentOwners(t *testing.T) {
 	require.NoError(t, owner.Close(ctx))
 	require.EqualValues(t, 1, module.closes.Load())
 }
+
+func TestCompiledCodeKeyIncludesBinaryAndExecutionConfiguration(t *testing.T) {
+	t.Parallel()
+
+	key := compiledCodeKey([]byte("first"), 1024, false)
+	require.Equal(t, key, compiledCodeKey([]byte("first"), 1024, false))
+	require.NotEqual(t, key, compiledCodeKey([]byte("second"), 1024, false))
+	require.NotEqual(t, key, compiledCodeKey([]byte("first"), 512, false))
+	require.NotEqual(t, key, compiledCodeKey([]byte("first"), 1024, true))
+}

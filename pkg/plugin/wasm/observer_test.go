@@ -180,3 +180,110 @@ func TestDeclarativePluginDoesNotRegisterWASMMemory(t *testing.T) {
 	require.NoError(t, instance.Close(context.Background()))
 	assert.Empty(t, observer.memorySnapshot())
 }
+
+// compiledModuleObservation captures a plugin's compiled-module lease lifecycle.
+type compiledModuleObservation struct {
+	// pluginID is the plugin owning the compiled-code lease.
+	pluginID string
+	// instanceID distinguishes overlapping plugin versions.
+	instanceID uint64
+	// key identifies a compiled binary and execution configuration.
+	key string
+	// bytes is the source WASM binary size, not generated machine code.
+	bytes uint64
+	// removed indicates the lease has been released.
+	removed bool
+}
+
+// compiledModuleObserverStub records compiled-module ownership transitions.
+type compiledModuleObserverStub struct {
+	// mu serializes guest load and unload observations.
+	mu sync.Mutex
+	// observations tracks creation and removal of guest compiled-code leases.
+	observations []compiledModuleObservation
+}
+
+// ObservePluginCompiledModule records one newly loaded plugin lease.
+func (o *compiledModuleObserverStub) ObservePluginCompiledModule(pluginID string, instanceID uint64, key string, sourceBytes uint64) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.observations = append(o.observations, compiledModuleObservation{pluginID: pluginID, instanceID: instanceID, key: key, bytes: sourceBytes})
+}
+
+// RemovePluginCompiledModule records an unloaded plugin lease.
+func (o *compiledModuleObserverStub) RemovePluginCompiledModule(pluginID string, instanceID uint64) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.observations = append(o.observations, compiledModuleObservation{pluginID: pluginID, instanceID: instanceID, removed: true})
+}
+
+// snapshot returns an independent copy of compiler measurements for assertions.
+func (o *compiledModuleObserverStub) snapshot() []compiledModuleObservation {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.observations)
+}
+
+func TestCompiledModuleObserverTracksLoadAndClose(t *testing.T) {
+	t.Parallel()
+
+	observer := &compiledModuleObserverStub{}
+	instance, archiveBytes := runtimeFixtureWithOptions(t, "preprocess", wasm.Limits{}, wasm.WithCompiledModuleObserver(observer))
+	pkg, err := pluginpackage.Read(archiveBytes)
+	require.NoError(t, err)
+	events := observer.snapshot()
+	require.Len(t, events, 1)
+	loaded := events[0]
+	assert.Equal(t, "io.example.fixture", loaded.pluginID)
+	assert.NotZero(t, loaded.instanceID)
+	assert.NotEmpty(t, loaded.key)
+	assert.Positive(t, loaded.bytes)
+	assert.Equal(t, uint64(len(pkg.WASM())), loaded.bytes)
+	assert.False(t, loaded.removed)
+
+	// A trapped guest may restart, but its compiled code remains leased until Close.
+	_, err = instance.Contributions().Preprocessors[0].Preprocess(plugin.Context{}, "trap")
+	require.Error(t, err)
+	assert.Len(t, observer.snapshot(), 1)
+
+	require.NoError(t, instance.Close(context.Background()))
+	events = observer.snapshot()
+	require.Len(t, events, 2)
+	assert.Equal(t, loaded.instanceID, events[1].instanceID)
+	assert.True(t, events[1].removed)
+
+	// Closing a module again must not publish a second removal.
+	require.NoError(t, instance.Close(context.Background()))
+	assert.Len(t, observer.snapshot(), 2)
+}
+
+func TestDeclarativePluginDoesNotObserveCompiledModules(t *testing.T) {
+	t.Parallel()
+
+	observer := &compiledModuleObserverStub{}
+	runtime, err := wasm.New(context.Background(), wasm.Limits{}, wasm.WithCompiledModuleObserver(observer))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, runtime.Close(context.Background())) })
+
+	pkg, err := pluginpackage.Read(declarativeArchive(t))
+	require.NoError(t, err)
+	instance, err := runtime.Load(context.Background(), pkg)
+	require.NoError(t, err)
+	require.NoError(t, instance.Close(context.Background()))
+	assert.Empty(t, observer.snapshot())
+}
+
+func TestCompiledModuleObserverDistinguishesInterpreterInstances(t *testing.T) {
+	t.Parallel()
+
+	observer := &compiledModuleObserverStub{}
+	for range 2 {
+		runtimeFixtureWithOptions(t, "preprocess", wasm.Limits{}, wasm.WithInterpreter(), wasm.WithCompiledModuleObserver(observer))
+	}
+
+	events := observer.snapshot()
+	require.Len(t, events, 2)
+	assert.NotEqual(t, events[0].instanceID, events[1].instanceID)
+	assert.NotEqual(t, events[0].key, events[1].key)
+	assert.Equal(t, events[0].bytes, events[1].bytes)
+}

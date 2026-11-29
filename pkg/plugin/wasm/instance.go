@@ -266,6 +266,9 @@ func (i *Instance) Close(ctx context.Context) error {
 	if i.memoryInstanceID != 0 && i.runtime.memoryObserver != nil {
 		i.runtime.memoryObserver.RemovePluginWASMInstance(i.manifest.ID, i.memoryInstanceID)
 	}
+	if i.memoryInstanceID != 0 && i.runtime.compiledObserver != nil {
+		i.runtime.compiledObserver.RemovePluginCompiledModule(i.manifest.ID, i.memoryInstanceID)
+	}
 
 	i.module = nil
 	i.compiled = nil

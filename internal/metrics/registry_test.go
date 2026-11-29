@@ -210,3 +210,68 @@ func TestRegistryWASMMetricsIgnoreDisabledCollectionAndUnknownRemoval(t *testing
 	enabled.RemovePluginWASMInstance("example", 999)
 	assert.NotContains(t, scrapeMetrics(t, enabled), `kumbuka_plugin_wasm_active{plugin_id="example"}`)
 }
+
+func TestRegistryTracksCompiledModulesAcrossSharedLeasesAndUpgrades(t *testing.T) {
+	t.Parallel()
+
+	registry := NewRegistry(true, "test", "test")
+	firstPlugin := "me.kumbuka.first"
+	secondPlugin := "me.kumbuka.second"
+
+	registry.ObservePluginCompiledModule(firstPlugin, 101, "shared", 2<<20)
+	registry.ObservePluginCompiledModule(firstPlugin, 102, "shared", 2<<20)
+	registry.ObservePluginCompiledModule(secondPlugin, 201, "shared", 2<<20)
+	output := scrapeMetrics(t, registry)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_compiled_modules{plugin_id="me.kumbuka.first"} 1`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_compiled_source_bytes{plugin_id="me.kumbuka.first"} 2.097152e+06`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_compiled_leases{plugin_id="me.kumbuka.first"} 2`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_modules 1`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_source_bytes 2.097152e+06`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_leases 3`)
+
+	// A new version with different code contributes a second distinct module.
+	registry.ObservePluginCompiledModule(firstPlugin, 103, "replacement", 3<<20)
+	output = scrapeMetrics(t, registry)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_compiled_modules{plugin_id="me.kumbuka.first"} 2`)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_compiled_source_bytes{plugin_id="me.kumbuka.first"} 5.24288e+06`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_modules 2`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_source_bytes 5.24288e+06`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_leases 4`)
+
+	registry.RemovePluginCompiledModule(firstPlugin, 101)
+	registry.RemovePluginCompiledModule(firstPlugin, 102)
+	output = scrapeMetrics(t, registry)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_compiled_modules{plugin_id="me.kumbuka.first"} 1`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_modules 2`)
+
+	registry.RemovePluginCompiledModule(secondPlugin, 201)
+	output = scrapeMetrics(t, registry)
+	assert.NotContains(t, output, `kumbuka_plugin_wasm_compiled_modules{plugin_id="me.kumbuka.second"}`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_modules 1`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_source_bytes 3.145728e+06`)
+
+	registry.RemovePluginCompiledModule(firstPlugin, 103)
+	output = scrapeMetrics(t, registry)
+	assert.NotContains(t, output, `kumbuka_plugin_wasm_compiled_modules{plugin_id="me.kumbuka.first"}`)
+	assert.NotContains(t, output, `kumbuka_plugin_wasm_compiled_source_bytes{plugin_id="me.kumbuka.first"}`)
+	assert.NotContains(t, output, `kumbuka_plugin_wasm_compiled_leases{plugin_id="me.kumbuka.first"}`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_modules 0`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_source_bytes 0`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_leases 0`)
+}
+
+func TestCompiledModuleMetricsIgnoreDisabledCollectionAndUnknownRemoval(t *testing.T) {
+	t.Parallel()
+
+	disabled := NewRegistry(false, "test", "test")
+	disabled.ObservePluginCompiledModule("example", 1, "code", 42)
+	disabled.RemovePluginCompiledModule("example", 1)
+
+	enabled := NewRegistry(true, "test", "test")
+	enabled.RemovePluginCompiledModule("example", 999)
+	enabled.ObservePluginCompiledModule("example", 1, "code", 42)
+	enabled.RemovePluginCompiledModule("example", 999)
+	output := scrapeMetrics(t, enabled)
+	assert.Contains(t, output, `kumbuka_plugin_wasm_compiled_source_bytes{plugin_id="example"} 42`)
+	assert.Contains(t, output, `kumbuka_wasm_compiled_modules 1`)
+}

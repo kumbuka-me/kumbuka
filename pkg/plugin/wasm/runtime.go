@@ -3,6 +3,7 @@ package wasm
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -105,6 +106,14 @@ type MemoryObserver interface {
 	RemovePluginWASMInstance(pluginID string, instanceID uint64)
 }
 
+// CompiledModuleObserver receives compiled-code lease ownership and input sizes, not native mapped code bytes.
+type CompiledModuleObserver interface {
+	// ObservePluginCompiledModule records a successfully loaded executable plugin's compiled-code lease.
+	ObservePluginCompiledModule(pluginID string, instanceID uint64, moduleKey string, sourceBytes uint64)
+	// RemovePluginCompiledModule removes the lease when its owning plugin instance closes.
+	RemovePluginCompiledModule(pluginID string, instanceID uint64)
+}
+
 // nextWASMInstanceID gives each executable instance a process-unique identity.
 var nextWASMInstanceID atomic.Uint64
 
@@ -140,6 +149,8 @@ type Runtime struct {
 	invocationObserver InvocationObserver
 	// memoryObserver receives sampled guest memory and lifecycle changes.
 	memoryObserver MemoryObserver
+	// compiledObserver receives compiled-module lease and source-size measurements.
+	compiledObserver CompiledModuleObserver
 	// interpreter forces wazero's interpreter instead of AOT compilation.
 	interpreter bool
 }
@@ -181,6 +192,11 @@ func WithInvocationObserver(observer InvocationObserver) Option {
 // WithMemoryObserver records guest linear-memory size and lifecycle without coupling the runtime to Prometheus.
 func WithMemoryObserver(observer MemoryObserver) Option {
 	return func(r *Runtime) { r.memoryObserver = observer }
+}
+
+// WithCompiledModuleObserver records live compiled-module ownership without coupling WASM to Prometheus.
+func WithCompiledModuleObserver(observer CompiledModuleObserver) Option {
+	return func(r *Runtime) { r.compiledObserver = observer }
 }
 
 // WithInterpreter uses wazero's interpreter instead of AOT compilation. It is useful for tests that exercise guest behavior without benchmarking compilation.
@@ -281,8 +297,21 @@ func (r *Runtime) Load(ctx context.Context, pkg *pluginpackage.Package) (loaded 
 		_ = compiled.Close(ctx)
 		return nil, err
 	}
+	if r.compiledObserver != nil {
+		moduleKey := compiledCodeKey(binary, r.limits.MemoryPages, r.interpreter)
+		// Interpreter runtimes never share compiled modules through the cache.
+		if r.interpreter {
+			moduleKey = fmt.Sprintf("%s/%d", moduleKey, instance.memoryInstanceID)
+		}
+		r.compiledObserver.ObservePluginCompiledModule(manifest.ID, instance.memoryInstanceID, moduleKey, uint64(len(binary)))
+	}
 
 	return instance, nil
+}
+
+// compiledCodeKey identifies input code, its guest memory limit and interpreter mode without metric labels.
+func compiledCodeKey(binary []byte, pages uint32, interpreter bool) string {
+	return fmt.Sprintf("%x/%d/%t", sha256.Sum256(binary), pages, interpreter)
 }
 
 // Close releases resources held by the receiver.
