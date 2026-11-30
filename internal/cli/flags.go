@@ -30,6 +30,10 @@ type Flags struct {
 	Proxy appkitconfig.Proxy
 	// OIDC contains shared OpenID Connect configuration.
 	OIDC appkitconfig.OIDC
+	// TrustedAdminGroup maps a trusted-proxy group to the Kumbuka administrator role.
+	TrustedAdminGroup string
+	// OIDCAdminGroup maps an OIDC group to the Kumbuka administrator role.
+	OIDCAdminGroup string
 	// Logging contains shared logging configuration.
 	Logging appkitconfig.Logging
 	// Observability contains shared metrics and diagnostics configuration.
@@ -76,6 +80,7 @@ func Parse(args []string, version string) (flags Flags, err error) {
 	finalizeLogging := appkitconfig.RegisterLogging(tf, &flags.Logging)
 	appkitconfig.RegisterObservability(tf, &flags.Observability)
 
+	registerAdministratorFlags(tf, &flags)
 	registerApplicationFlags(tf, &flags)
 	registerServiceFlags(tf, &flags)
 	registerDiagnosticFlags(tf, &flags)
@@ -168,5 +173,17 @@ func registerDiagnosticFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 		"Expose the Go heap profile to loopback clients on the management listener",
 	).
 		Section(appkitconfig.SectionLogging).
+		Value()
+}
+
+// registerAdministratorFlags keeps application role mapping outside shared identity configuration.
+func registerAdministratorFlags(tf *tinyflags.FlagSet, cfg *Flags) {
+	tf.StringVar(&cfg.TrustedAdminGroup, "trusted-admin-group", "", "Trusted-proxy group that grants the Kumbuka administrator role").
+		Section(appkitconfig.SectionProxy).
+		Placeholder("GROUP").
+		Value()
+	tf.StringVar(&cfg.OIDCAdminGroup, "oidc-admin-group", "", "OIDC group that grants the Kumbuka administrator role").
+		Section(appkitconfig.SectionOIDC).
+		Placeholder("GROUP").
 		Value()
 }

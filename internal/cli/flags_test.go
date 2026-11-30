@@ -597,7 +597,7 @@ func TestTrustedProxyFlags(t *testing.T) {
 			[]string{"X-Groups", "X-Teams"},
 			cfg.Proxy.GroupHeaders,
 		)
-		assert.Equal(t, "platform-admins", cfg.Proxy.AdminGroup)
+		assert.Equal(t, "platform-admins", cfg.TrustedAdminGroup)
 	})
 }
 
@@ -666,7 +666,7 @@ func TestOIDCFlags(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.Equal(t, "roles", cfg.OIDC.GroupClaim)
-		assert.Equal(t, "wiki-admins", cfg.OIDC.AdminGroup)
+		assert.Equal(t, "wiki-admins", cfg.OIDCAdminGroup)
 	})
 }
 
@@ -793,4 +793,15 @@ func TestTrustedProxyWildcardFlag(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"*"}, cfg.Proxy.TrustedCIDRs)
+}
+
+func TestAdministratorFlagsOverrideEnvironment(t *testing.T) {
+	t.Setenv("KUMBUKA__TRUSTED_ADMIN_GROUP", "environment-proxy")
+	t.Setenv("KUMBUKA__OIDC_ADMIN_GROUP", "environment-oidc")
+	cfg, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka", "--trusted-admin-group", "proxy-admins", "--oidc-admin-group", "oidc-admins"})
+	require.NoError(t, err)
+	assert.Equal(t, "proxy-admins", cfg.TrustedAdminGroup)
+	assert.Equal(t, "oidc-admins", cfg.OIDCAdminGroup)
+	assert.Contains(t, cfg.Overrides, "trusted-admin-group")
+	assert.Contains(t, cfg.Overrides, "oidc-admin-group")
 }

@@ -24,7 +24,9 @@ func TestNewBrowserAuthConfigMapsDeploymentSettings(t *testing.T) {
 	allowRegistration := true
 	authMode := appkitauth.ModeOIDC
 	cfg := cli.Flags{
-		Server: appkitconfig.Server{PublicURL: "https://wiki.example"},
+		TrustedAdminGroup: "admins",
+		OIDCAdminGroup:    "wiki-admins",
+		Server:            appkitconfig.Server{PublicURL: "https://wiki.example"},
 		Authentication: appkitconfig.Authentication{
 			ModeOverride:              &authMode,
 			LocalLogin:                true,
@@ -36,7 +38,6 @@ func TestNewBrowserAuthConfigMapsDeploymentSettings(t *testing.T) {
 			EmailHeaders:       []string{"X-Email"},
 			DisplayNameHeaders: []string{"X-Name"},
 			GroupHeaders:       []string{"X-Groups"},
-			AdminGroup:         "admins",
 		},
 		OIDC: appkitconfig.OIDC{
 			ClientID:      "kumbuka",
@@ -44,7 +45,6 @@ func TestNewBrowserAuthConfigMapsDeploymentSettings(t *testing.T) {
 			Issuer:        "https://id.example",
 			SessionSecret: "01234567890123456789012345678901",
 			GroupClaim:    "roles",
-			AdminGroup:    "wiki-admins",
 		},
 	}
 

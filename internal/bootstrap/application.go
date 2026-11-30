@@ -377,7 +377,7 @@ func newBrowserAuthConfig(cfg cli.Flags) auth.BrowserConfig {
 	return auth.BrowserConfig{
 		ModeOverride:    cfg.AuthenticationModeOverride(),
 		ProxyOverrides:  cfg.Proxy.DeploymentOverrides(cfg.Overrides),
-		ProxyAdminGroup: cfg.Proxy.AdminGroup,
+		ProxyAdminGroup: cfg.TrustedAdminGroup,
 		OIDC: auth.OIDCConfig{
 			ClientID:      cfg.OIDC.ClientID,
 			ClientSecret:  cfg.OIDC.ClientSecret,
@@ -385,7 +385,7 @@ func newBrowserAuthConfig(cfg cli.Flags) auth.BrowserConfig {
 			SessionSecret: cfg.OIDC.SessionSecret,
 			PublicURL:     cfg.Server.PublicURL,
 			GroupClaim:    cfg.OIDC.GroupClaim,
-			AdminGroup:    cfg.OIDC.AdminGroup,
+			AdminGroup:    cfg.OIDCAdminGroup,
 		},
 		LocalLoginEnabled:             cfg.Authentication.LocalLogin,
 		AllowUserRegistrationOverride: cfg.Authentication.AllowRegistrationOverride,
