@@ -39,8 +39,8 @@ github.com/kaugesaar/lucide-go v0.46.0 h1:LtbaJWi5nEid31pfPfXBr4gnB18VoTbs3Io6ol
 github.com/kaugesaar/lucide-go v0.46.0/go.mod h1:XewB1pV8an9xmQ3+x7riCwjCtCrwfeUTaI3fiBhfjbY=
 github.com/klauspost/compress v1.20.1 h1:T7kKElXUMXrUJ2E9QhQhxFtcK5rPyLdsGZvdbLMPdiQ=
 github.com/klauspost/compress v1.20.1/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
-github.com/kumbuka-me/sdk v0.32.1 h1:inROmNodeV4SqMy2WBJsiUJU8j+k6VbL1gs7HQK6JRA=
-github.com/kumbuka-me/sdk v0.32.1/go.mod h1://CekM7nE4D2Nd6wODdfnEgtg1F4VkY9Lei9NRVvuHo=
+github.com/kumbuka-me/sdk v0.33.0 h1:65f5UWXzrpO8+uu1Zu2Y/NW620d69AaxRp0TXslxm9k=
+github.com/kumbuka-me/sdk v0.33.0/go.mod h1://CekM7nE4D2Nd6wODdfnEgtg1F4VkY9Lei9NRVvuHo=
 github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0SNc=
 github.com/kylelemons/godebug v1.1.0/go.mod h1:9/0rRGxNHcop5bhtWyNeEfOS8JIWk580+fNqagV/RAw=
 github.com/microcosm-cc/bluemonday v1.0.27 h1:MpEUotklkwCSLeH+Qdx1VJgNqLlpY2KXwXFM08ygZfk=
