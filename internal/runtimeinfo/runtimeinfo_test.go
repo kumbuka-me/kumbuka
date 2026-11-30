@@ -70,7 +70,7 @@ func TestNewRegistrationOverride(t *testing.T) {
 		t.Parallel()
 
 		info := New(cli.Flags{
-			Authentication: appkitconfig.Authentication{AllowRegistrationOverride: new(true)},
+			Authentication: appkitconfig.AuthenticationOverrides{AllowRegistrationOverride: new(true)},
 		}, false)
 
 		assert.True(t, info.UserRegistrationOverrideConfigured)
@@ -81,7 +81,7 @@ func TestNewRegistrationOverride(t *testing.T) {
 		t.Parallel()
 
 		info := New(cli.Flags{
-			Authentication: appkitconfig.Authentication{AllowRegistrationOverride: new(false)},
+			Authentication: appkitconfig.AuthenticationOverrides{AllowRegistrationOverride: new(false)},
 		}, false)
 
 		assert.True(t, info.UserRegistrationOverrideConfigured)

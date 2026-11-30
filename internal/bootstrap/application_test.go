@@ -27,7 +27,7 @@ func TestNewBrowserAuthConfigMapsDeploymentSettings(t *testing.T) {
 		TrustedAdminGroup: "admins",
 		OIDCAdminGroup:    "wiki-admins",
 		Server:            appkitconfig.Server{PublicURL: "https://wiki.example"},
-		Authentication: appkitconfig.Authentication{
+		Authentication: appkitconfig.AuthenticationOverrides{
 			ModeOverride:              &authMode,
 			LocalLogin:                true,
 			AllowRegistrationOverride: &allowRegistration,
