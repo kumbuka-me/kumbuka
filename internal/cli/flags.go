@@ -2,7 +2,6 @@
 package cli
 
 import (
-	"fmt"
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -57,6 +56,7 @@ type Flags struct {
 // Parse parses command-line arguments into application configuration.
 func Parse(args []string, version string) (flags Flags, err error) {
 	tf := appkitconfig.NewFlagSet("kumbuka", "KUMBUKA", version)
+	tf.NoPositional()
 	tf.SectionOrder(
 		appkitconfig.SectionServer,
 		appkitconfig.SectionDatabase,
@@ -87,9 +87,6 @@ func Parse(args []string, version string) (flags Flags, err error) {
 
 	if err := tf.Parse(args); err != nil {
 		return Flags{}, err
-	}
-	if flags.WASMEngine != "compiler" && flags.WASMEngine != "interpreter" {
-		return Flags{}, fmt.Errorf("invalid WASM engine %q: expected compiler or interpreter", flags.WASMEngine)
 	}
 
 	finalizeServer()
@@ -164,6 +161,7 @@ func registerDiagnosticFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 	).
 		Section(appkitconfig.SectionLogging).
 		Placeholder("ENGINE").
+		Choices("compiler", "interpreter").
 		Value()
 
 	tf.BoolVar(

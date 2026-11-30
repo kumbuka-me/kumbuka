@@ -101,12 +101,14 @@ func TestTrustedProxyRejectsUntrustedPeer(t *testing.T) {
 	request.Header.Set("X-User", "admin")
 	_, err := authenticator.Authenticate(request)
 	require.ErrorIs(t, err, ErrUnauthenticated)
+	require.ErrorIs(t, err, appkitproxy.ErrUntrustedProxy)
 	assert.Zero(t, repository.calls)
 
 	// Forged forwarded headers must not override the immediate TCP peer.
 	request.Header.Set("X-Forwarded-For", "192.0.2.1")
 	_, err = authenticator.Authenticate(request)
 	require.ErrorIs(t, err, ErrUnauthenticated)
+	require.ErrorIs(t, err, appkitproxy.ErrUntrustedProxy)
 	assert.Zero(t, repository.calls)
 }
 
@@ -155,4 +157,69 @@ func TestTrustedProxyClearsReturnedExternalAdminStatus(t *testing.T) {
 	assert.False(t, user.ExternalAdmin)
 	assert.False(t, repository.admin)
 	assert.Equal(t, domain.UserRoleViewer, user.Role)
+}
+
+// TestTrustedProxyMissingIdentity verifies the shared error retains its authentication classification.
+func TestTrustedProxyMissingIdentity(t *testing.T) {
+	t.Parallel()
+
+	repository := &trustedProxyRepositoryStub{user: domain.User{ID: 7, Enabled: true}}
+	authenticator := newTestTrustedProxy(t, repository, proxyTestHeaders{
+		Username: []string{"X-User"},
+	})
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+
+	_, err := authenticator.Authenticate(request)
+
+	require.ErrorIs(t, err, ErrUnauthenticated)
+	require.ErrorIs(t, err, appkitproxy.ErrMissingIdentity)
+	assert.Zero(t, repository.calls)
+}
+
+// TestTrustedProxyAdministratorGroupMatching verifies that external administrator matching is exact.
+func TestTrustedProxyAdministratorGroupMatching(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects different case and partial names", func(t *testing.T) {
+		t.Parallel()
+
+		repository := &trustedProxyRepositoryStub{user: domain.User{ID: 7, Role: domain.UserRoleViewer, Enabled: true}}
+		authenticator := newTestTrustedProxy(t, repository, proxyTestHeaders{
+			Username:   []string{"X-User"},
+			Groups:     []string{"X-Groups"},
+			AdminGroup: "/admins",
+		})
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("X-User", "reader")
+		request.Header.Set("X-Groups", "/Admins,/admins-extra,admins")
+
+		user, err := authenticator.Authenticate(request)
+
+		require.NoError(t, err)
+		assert.Equal(t, domain.UserRoleViewer, user.Role)
+		assert.False(t, user.ExternalAdmin)
+		assert.True(t, repository.adminObserved)
+		assert.False(t, repository.admin)
+	})
+
+	t.Run("empty configured group does not grant administrator access", func(t *testing.T) {
+		t.Parallel()
+
+		repository := &trustedProxyRepositoryStub{user: domain.User{ID: 7, Role: domain.UserRoleViewer, Enabled: true}}
+		authenticator := newTestTrustedProxy(t, repository, proxyTestHeaders{
+			Username: []string{"X-User"},
+			Groups:   []string{"X-Groups"},
+		})
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("X-User", "reader")
+		request.Header.Set("X-Groups", "/admins")
+
+		user, err := authenticator.Authenticate(request)
+
+		require.NoError(t, err)
+		assert.Equal(t, domain.UserRoleViewer, user.Role)
+		assert.False(t, user.ExternalAdmin)
+		assert.False(t, repository.adminObserved)
+		assert.False(t, repository.admin)
+	})
 }

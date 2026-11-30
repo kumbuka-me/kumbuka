@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	appkitauth "github.com/containeroo/appkit/auth"
+	"github.com/containeroo/appkit/auth/groups"
 	appkitproxy "github.com/containeroo/appkit/auth/proxy"
 	"github.com/kumbuka-me/kumbuka/pkg/domain"
 )
@@ -24,7 +25,7 @@ func NewTrustedProxy(
 ) (*TrustedProxy, error) {
 	provider, err := appkitproxy.New(cfg, "kumbuka-proxy", func(ctx context.Context, identity appkitauth.ExternalIdentity) (domain.User, error) {
 		adminObserved := adminGroup != ""
-		externalAdmin := adminObserved && containsGroup(identity.Groups, adminGroup)
+		externalAdmin := adminObserved && groups.Contains(identity.Groups, adminGroup)
 		user, err := login.Login(ctx, identity.Username, identity.Email, identity.DisplayName, adminObserved, externalAdmin)
 		if errors.Is(err, domain.ErrRegistrationDisabled) {
 			return domain.User{}, ErrRegistrationDisabled

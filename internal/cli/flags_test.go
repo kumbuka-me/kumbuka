@@ -29,6 +29,17 @@ func TestParse(t *testing.T) {
 		assert.Equal(t, appkitauth.ModeProxy, cfg.AuthenticationModeOverride())
 	})
 
+	t.Run("rejects positional arguments", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := parseTestConfig([]string{
+			"--database-url=postgres://example/kumbuka",
+			"unexpected",
+		})
+
+		require.ErrorContains(t, err, "accepts no positional arguments")
+	})
+
 	t.Run("overridden values mask secrets", func(t *testing.T) {
 		t.Parallel()
 
@@ -700,13 +711,13 @@ func TestWASMEngineDiagnostics(t *testing.T) {
 
 	t.Run("reject unknown engine", func(t *testing.T) {
 		_, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka", "--wasm-engine=jit"})
-		require.ErrorContains(t, err, "expected compiler or interpreter")
+		require.ErrorContains(t, err, "must be one of: compiler, interpreter")
 	})
 
 	t.Run("reject unknown engine from environment", func(t *testing.T) {
 		t.Setenv("KUMBUKA__WASM_ENGINE", "jit")
 		_, err := parseTestConfig([]string{"--database-url", "postgres://example/kumbuka"})
-		require.ErrorContains(t, err, "expected compiler or interpreter")
+		require.ErrorContains(t, err, "must be one of: compiler, interpreter")
 	})
 }
 

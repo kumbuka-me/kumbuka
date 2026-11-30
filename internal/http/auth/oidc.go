@@ -16,6 +16,7 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/browser"
+	appkitgroups "github.com/containeroo/appkit/auth/groups"
 
 	httpprefix "github.com/containeroo/httpkit/prefix"
 	httpkitresponse "github.com/containeroo/httpkit/response"
@@ -381,7 +382,7 @@ func (o *OIDC) syncAuthorization(ctx context.Context, userID int64, groups []str
 		return nil
 	}
 
-	return o.repository.SetExternalAdminStatus(ctx, userID, appkitauth.ModeOIDC, containsGroup(groups, o.adminGroup))
+	return o.repository.SetExternalAdminStatus(ctx, userID, appkitauth.ModeOIDC, appkitgroups.Contains(groups, o.adminGroup))
 }
 
 // writeOIDCLoginProblem maps identity-registration failures to stable browser responses.
@@ -441,18 +442,6 @@ func (o *OIDC) callbackLoginState(r *http.Request) (state loginState, valid bool
 	}
 
 	return state, true
-}
-
-// containsGroup reports whether the normalized external values contain the configured administrator group.
-func containsGroup(groups []string, expected string) bool {
-	expected = strings.TrimSpace(expected)
-	if expected == "" {
-		return false
-	}
-
-	return slices.ContainsFunc(groups, func(group string) bool {
-		return strings.TrimSpace(group) == expected
-	})
 }
 
 // oidcGroups extracts a configurable top-level string or string-array group claim.
