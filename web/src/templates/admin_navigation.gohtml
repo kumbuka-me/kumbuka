@@ -5,13 +5,14 @@
       <h1>Navigation</h1>
       <p class="muted">
         Choose an icon for any page or folder in the sidebar. Page icons selected in the editor use the same
-        setting.
+        setting. Use the arrows to move a page or folder within its siblings. Reset restores the default folder-first, alphabetical order for that sibling group. Ordering is shared by everyone.
       </p>
     </div>
     <section class="panel settings-panel">
       <div class="admin-list navigation-settings-list">
         {{ range .AdminNavigation }}
           {{ $item := . }}
+          <div class="navigation-settings-row">
           <form class="navigation-icon-form"
                 action="{{ route "/admin/navigation" }}"
                 method="post"
@@ -34,6 +35,13 @@
             </button>
             <button class="button" type="submit">Save</button>
           </form>
+          <form action="{{ route "/admin/navigation/move" }}" method="post" class="navigation-order-form">
+            <input type="hidden" name="path" value="{{ $item.Path }}" />
+            <button class="button" name="direction" value="up" type="submit" aria-label="Move {{ $item.Title }} up" title="Move up">{{ icon "arrow-up-lucide" 16 }}</button>
+            <button class="button" name="direction" value="down" type="submit" aria-label="Move {{ $item.Title }} down" title="Move down">{{ icon "arrow-down-lucide" 16 }}</button>
+            <button class="button" name="direction" value="reset" type="submit" title="Reset order for these siblings">Reset siblings</button>
+          </form>
+          </div>
         {{ else }}
           <p class="muted">Create a page first; navigation paths will appear here.</p>
         {{ end }}

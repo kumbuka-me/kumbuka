@@ -16,6 +16,7 @@ type preferenceReader interface {
 type navigationReader interface {
 	NavigationPages(context.Context) ([]domain.Page, error)
 	NavigationIcons(context.Context) (map[string]string, error)
+	NavigationOrder(context.Context) (map[string]int, error)
 }
 
 // sidebarCatalogReader loads personal page lists used by sidebar widgets.
@@ -54,6 +55,8 @@ type Context struct {
 	Pages []domain.Page
 	// NavigationIcons maps page paths to their persisted icon names.
 	NavigationIcons map[string]string
+	// NavigationOrder contains shared sibling positions.
+	NavigationOrder map[string]int
 	// Settings contains application-wide presentation settings.
 	Settings domain.ApplicationSettings
 	// SavedSearches contains the viewer's reusable search queries.
@@ -119,6 +122,10 @@ func (q *Query) Load(ctx context.Context, actor domain.User, includeNavigation b
 			return Context{}, err
 		}
 		result.Pages, err = q.access.FilterPages(ctx, actor, result.Pages)
+		if err != nil {
+			return Context{}, err
+		}
+		result.NavigationOrder, err = q.navigation.NavigationOrder(ctx)
 		if err != nil {
 			return Context{}, err
 		}

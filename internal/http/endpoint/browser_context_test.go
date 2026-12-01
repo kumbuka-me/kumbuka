@@ -38,9 +38,11 @@ func TestBrowserContextLoad(t *testing.T) {
 				pages: []domain.Page{
 					{ID: 1, Slug: "platforms", Title: "Platforms"},
 					{ID: 2, Slug: "platforms/kubernetes", Title: "Kubernetes"},
+					{ID: 3, Slug: "platforms/nomad", Title: "Nomad"},
 					{ID: 99, Slug: "restricted", Title: "Restricted"},
 				},
 				icons: map[string]string{"platforms": "folder-lucide"},
+				order: map[string]int{"platforms/nomad": 0, "platforms/kubernetes": 1},
 			},
 			browserContextCatalogStub{
 				favorites: []domain.Page{{ID: 2, Slug: "platforms/kubernetes", Title: "Kubernetes"}},
@@ -105,9 +107,10 @@ func TestBrowserContextLoad(t *testing.T) {
 		assert.Equal(t, "folder-lucide", data.Navigation[0].Icon)
 		assert.True(t, data.Navigation[0].Open)
 		assert.True(t, data.Navigation[0].ShowPageCount)
-		require.Len(t, data.Navigation[0].Children, 1)
-		assert.Equal(t, "platforms/kubernetes", data.Navigation[0].Children[0].Slug)
-		assert.True(t, data.Navigation[0].Children[0].Active)
+		require.Len(t, data.Navigation[0].Children, 2)
+		assert.Equal(t, "platforms/nomad", data.Navigation[0].Children[0].Slug)
+		assert.Equal(t, "platforms/kubernetes", data.Navigation[0].Children[1].Slug)
+		assert.True(t, data.Navigation[0].Children[1].Active)
 
 		assert.Empty(t, data.SidebarWidgets)
 	})
@@ -260,6 +263,8 @@ type browserContextNavigationStub struct {
 	pages []domain.Page
 	// icons configures the icons used by the fixture.
 	icons map[string]string
+	// order configures the sibling positions used by the fixture.
+	order map[string]int
 	// err configures the error returned by the test double.
 	err error
 }
@@ -274,6 +279,10 @@ func (browserContextNavigationStub) NavigationItems(context.Context) ([]domain.N
 
 func (s browserContextNavigationStub) NavigationIcons(context.Context) (map[string]string, error) {
 	return s.icons, s.err
+}
+
+func (s browserContextNavigationStub) NavigationOrder(context.Context) (map[string]int, error) {
+	return s.order, s.err
 }
 
 func (browserContextNavigationStub) SetNavigationIcon(context.Context, string, string) error {
@@ -404,6 +413,7 @@ func newTestBrowserContext(preferences interface {
 	navigation interface {
 		NavigationPages(context.Context) ([]domain.Page, error)
 		NavigationIcons(context.Context) (map[string]string, error)
+		NavigationOrder(context.Context) (map[string]int, error)
 	},
 	catalog interface {
 		Favorites(context.Context, int64) ([]domain.Page, error)

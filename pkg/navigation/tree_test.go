@@ -160,3 +160,33 @@ func TestChildrenReturnsTheCompleteSubtree(t *testing.T) {
 	require.Len(t, children[0].Children[0].Children, 1)
 	assert.Equal(t, "applications/analytics/matomo/maintenance", children[0].Children[0].Children[0].Slug)
 }
+
+// TestBuildRespectsExplicitSiblingOrder verifies the common tree ordering for web and static sites.
+func TestBuildRespectsExplicitSiblingOrder(t *testing.T) {
+	t.Parallel()
+	pages := []Page{
+		{Slug: "alpha", Title: "Alpha"},
+		{Slug: "zulu", Title: "Zulu"},
+		{Slug: "docs/advanced", Title: "Advanced"},
+		{Slug: "docs/basic", Title: "Basic"},
+		{Slug: "docs/reference", Title: "Reference"},
+	}
+	order := map[string]int{
+		"zulu":           0,
+		"docs":           1,
+		"docs/reference": 0,
+		"docs/basic":     0,
+	}
+
+	tree := Build(pages, Options{Order: order})
+	require.Len(t, tree, 3)
+	assert.Equal(t, []string{"zulu", "docs", "alpha"}, []string{tree[0].Slug, tree[1].Slug, tree[2].Slug})
+	require.Len(t, tree[1].Children, 3)
+	assert.Equal(t, []string{"docs/basic", "docs/reference", "docs/advanced"}, []string{
+		tree[1].Children[0].Slug, tree[1].Children[1].Slug, tree[1].Children[2].Slug,
+	})
+
+	// Explicit order must not mutate or rely on the input page order.
+	assert.Equal(t, tree, Build([]Page{pages[4], pages[2], pages[0], pages[1], pages[3]}, Options{Order: order}))
+	assert.Equal(t, "docs", Build(pages, Options{})[0].Slug)
+}

@@ -189,3 +189,89 @@ func TestVisiblePagesFiltersNavigationCollectionOnce(t *testing.T) {
 }
 
 var _ navigationRepository = (*navigationRepositoryStub)(nil)
+
+// navigationItemsRepositoryStub returns synthetic and real navigation entries for administration.
+type navigationItemsRepositoryStub struct {
+	// navigationRepository embeds other repository operations.
+	navigationRepository
+	// items are the unordered persisted navigation entries.
+	items []domain.NavigationItem
+	// parent is the last sibling group changed.
+	parent string
+	// order is the last complete sibling order written.
+	order []string
+	// reorderCalls counts persisted changes.
+	reorderCalls int
+}
+
+// NavigationItems returns the stubbed navigation rows.
+func (s *navigationItemsRepositoryStub) NavigationItems(context.Context) ([]domain.NavigationItem, error) {
+	return s.items, nil
+}
+
+// ReorderNavigation records the complete sibling order committed by the service.
+func (s *navigationItemsRepositoryStub) ReorderNavigation(_ context.Context, parent string, order []string) error {
+	s.parent, s.order = parent, append([]string(nil), order...)
+	s.reorderCalls++
+	return nil
+}
+
+// TestNavigationItemsReflectsSidebarOrder ensures the administration screen previews actual ordering.
+func TestNavigationItemsReflectsSidebarOrder(t *testing.T) {
+	t.Parallel()
+	zero, one := 0, 1
+	repository := &navigationItemsRepositoryStub{items: []domain.NavigationItem{
+		{Path: "alpha", Title: "Alpha", Page: true},
+		{Path: "guides/advanced", Title: "Advanced", Page: true},
+		{Path: "zulu", Title: "Zulu", Page: true, Order: &zero},
+		{Path: "guides", Title: "guides", Order: &one},
+		{Path: "guides/basic", Title: "Basic", Page: true, Order: &zero},
+	}}
+	items, err := NewNavigation(repository, nil).NavigationItems(context.Background())
+	require.NoError(t, err)
+	require.Len(t, items, 5)
+	assert.Equal(t, []string{"zulu", "guides", "guides/basic", "guides/advanced", "alpha"}, []string{
+		items[0].Path, items[1].Path, items[2].Path, items[3].Path, items[4].Path,
+	})
+}
+
+// TestMoveNavigationItemReordersSiblings checks root and nested moves without touching other folders.
+func TestMoveNavigationItemReordersSiblings(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		path, direction, parent string
+		want                    []string
+	}{
+		"root move":      {path: "alpha", direction: "up", parent: "", want: []string{"zulu", "alpha", "guides"}},
+		"nested move":    {path: "guides/advanced", direction: "up", parent: "guides", want: []string{"guides/advanced", "guides/basic"}},
+		"reset siblings": {path: "guides/basic", direction: "reset", parent: "guides"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			zero, one := 0, 1
+			repository := &navigationItemsRepositoryStub{items: []domain.NavigationItem{
+				{Path: "alpha", Title: "Alpha", Page: true},
+				{Path: "guides/advanced", Title: "Advanced", Page: true},
+				{Path: "zulu", Title: "Zulu", Page: true, Order: &zero},
+				{Path: "guides", Title: "guides", Order: &one},
+				{Path: "guides/basic", Title: "Basic", Page: true, Order: &zero},
+			}}
+			err := NewNavigation(repository, nil).MoveNavigationItem(context.Background(), tc.path, tc.direction)
+			require.NoError(t, err)
+			assert.Equal(t, tc.parent, repository.parent)
+			assert.Equal(t, tc.want, repository.order)
+			assert.Equal(t, 1, repository.reorderCalls)
+		})
+	}
+}
+
+// TestMoveNavigationItemRejectsInvalidRequests checks missing entries and directions.
+func TestMoveNavigationItemRejectsInvalidRequests(t *testing.T) {
+	t.Parallel()
+	repository := &navigationItemsRepositoryStub{items: []domain.NavigationItem{{Path: "one", Title: "One", Page: true}}}
+	service := NewNavigation(repository, nil)
+	assert.Error(t, service.MoveNavigationItem(context.Background(), "one", "left"))
+	assert.ErrorIs(t, service.MoveNavigationItem(context.Background(), "missing", "up"), domain.ErrNotFound)
+	require.NoError(t, service.MoveNavigationItem(context.Background(), "one", "up"))
+	assert.Zero(t, repository.reorderCalls)
+}

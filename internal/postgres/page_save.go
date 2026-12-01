@@ -394,6 +394,12 @@ SET path=$2
 WHERE path=$1`, oldSlug, newSlug); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `
+UPDATE navigation_order
+SET path=$2
+WHERE path=$1`, oldSlug, newSlug); err != nil {
+		return err
+	}
 	_, err := tx.Exec(ctx, `
 INSERT INTO page_aliases(alias,page_id)
 VALUES($1,$2)

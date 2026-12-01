@@ -43,6 +43,10 @@ type viewDataNavigationStub struct {
 	pages []domain.Page
 	// icons configures the icons used by the fixture.
 	icons map[string]string
+	// order configures the sibling positions used by the fixture.
+	order map[string]int
+	// orderErr configures failures when loading navigation positions.
+	orderErr error
 	// err configures the error returned by the test double.
 	err error
 }
@@ -57,6 +61,10 @@ func (viewDataNavigationStub) NavigationItems(context.Context) ([]domain.Navigat
 
 func (s viewDataNavigationStub) NavigationIcons(context.Context) (map[string]string, error) {
 	return s.icons, s.err
+}
+
+func (s viewDataNavigationStub) NavigationOrder(context.Context) (map[string]int, error) {
+	return s.order, s.orderErr
 }
 
 func (viewDataNavigationStub) SetNavigationIcon(context.Context, string, string) error {
@@ -146,15 +154,32 @@ func (s viewDataAccessStub) FilterPages(_ context.Context, _ domain.User, pages 
 func TestLoadUsesActorAndFiltersNavigation(t *testing.T) {
 	t.Parallel()
 	actor := domain.User{ID: 8}
+	order := map[string]int{"open": 0}
 	query := New(viewDataPreferenceStub{preferences: domain.DefaultUserPreferences()},
-		viewDataNavigationStub{pages: []domain.Page{{Slug: "open"}, {Slug: "secret"}}}, nil,
+		viewDataNavigationStub{pages: []domain.Page{{Slug: "open"}, {Slug: "secret"}}, order: order}, nil,
 		viewDataSettingsStub{}, viewDataSavedSearchStub{}, viewDataNotificationStub{unread: 3},
 		viewDataAccessStub{filter: func(pages []domain.Page) []domain.Page { return pages[:1] }})
 	result, err := query.Load(context.Background(), actor, true)
 	require.NoError(t, err)
 	assert.Equal(t, actor, result.User)
 	assert.Equal(t, []domain.Page{{Slug: "open"}}, result.Pages)
+	assert.Equal(t, order, result.NavigationOrder)
 	assert.Equal(t, 3, result.UnreadNotifications)
+}
+
+func TestLoadPropagatesNavigationOrderFailure(t *testing.T) {
+	t.Parallel()
+
+	failure := errors.New("navigation order unavailable")
+	query := New(
+		viewDataPreferenceStub{preferences: domain.DefaultUserPreferences()},
+		viewDataNavigationStub{orderErr: failure},
+		nil, nil, nil, nil,
+		viewDataAccessStub{},
+	)
+
+	_, err := query.Load(context.Background(), domain.User{ID: 8}, true)
+	require.ErrorIs(t, err, failure)
 }
 
 func TestLoadAdministrationOmitsNavigation(t *testing.T) {

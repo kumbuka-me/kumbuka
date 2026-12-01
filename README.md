@@ -59,14 +59,22 @@ Kumbuka can be configured using command-line flags or environment variables. Env
 | `--database-url`              | `KUMBUKA__DATABASE_URL`              | —                       |
 | `--read-only`                 | `KUMBUKA__READ_ONLY`                 | `false`                 |
 | `--trusted-proxy-cidrs`       | `KUMBUKA__TRUSTED_PROXY_CIDRS`       | empty                   |
-| `--wasm-engine`              | `KUMBUKA__WASM_ENGINE`              | `compiler`              |
-| `--enable-heap-profiling`    | `KUMBUKA__ENABLE_HEAP_PROFILING`    | `false`                 |
+| `--wasm-engine`               | `KUMBUKA__WASM_ENGINE`               | `compiler`              |
+| `--enable-heap-profiling`     | `KUMBUKA__ENABLE_HEAP_PROFILING`     | `false`                 |
 
 The management listener exposes `GET /healthz`, `GET /readyz`, and, unless disabled, `GET /metrics`. It is separate from the public application listener and is not mounted below `--route-prefix`.
 
 When using proxy authentication, configure `--trusted-proxy-cidrs` with the CIDRs of the **immediate trusted ingress peers**. Requests from any other peer cannot authenticate through identity headers. Your ingress must strip client-supplied identity headers before setting its own. Without a trusted CIDR list, proxy authentication cannot be enabled; local and OIDC modes are unaffected. A sole `*` permits every valid immediate peer (never mix it with CIDRs). **Only use `*` when network policy prevents direct access except through the identity-verifying proxy.** A startup warning is logged for wildcard trust.
 
 For all available settings and deployment options, see **[kumbuka.me](https://kumbuka.me/configuration/runtime/)**.
+
+## Navigation order
+
+Administrators reorder pages and synthetic folders using the Up/Down buttons in **Administration → Navigation**. Each action moves only within the item's sibling group; **Reset siblings** restores the default folder-first, case-insensitive title ordering for that group. The setting is shared by all users and applies to sidebar, topbar, tree navigation, and plugin subpage navigation.
+
+The database stores sibling positions internally, but administrators do not manage numeric values. A reorder updates the entire sibling group in one transaction. Moving or renaming a page subtree also preserves ordering for its synthetic folders.
+
+Standalone static sites configure their own navigation order using child-name arrays in the `[navigation]` section of `kumbuka-site.toml`, without a separate navigation file. Kumbuka and the CLI use the same tree sorter, but a standalone site does not read the live wiki database.
 
 ## WASM memory diagnostics (development)
 

@@ -136,7 +136,11 @@ func subpageNavigation(
 		items = append(items, navigation.Page{ID: page.ID, Slug: page.Slug, Title: page.Title, Icon: page.Icon})
 	}
 
-	tree := navigation.Build(items, navigation.Options{Icons: icons})
+	order, err := navigationUseCases.NavigationOrder(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tree := navigation.Build(items, navigation.Options{Icons: icons, Order: order})
 	return plugincap.Navigation(navigation.Children(tree, slug), routePrefix), nil
 }
 

@@ -10,4 +10,6 @@ type NavigationItem struct {
 	Icon string
 	// Page reports whether the path maps to a real wiki page.
 	Page bool
+	// Order is the optional sibling position; nil uses the default order.
+	Order *int
 }

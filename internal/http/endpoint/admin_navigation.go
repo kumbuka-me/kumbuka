@@ -154,3 +154,18 @@ func DeleteAdminTag(administrationUseCases administrationService, logger *slog.L
 		httpprefix.Redirect(w, r, "/admin/tags", http.StatusSeeOther)
 	}
 }
+
+// MoveAdminNavigationItem updates sibling order without exposing numeric positions.
+func MoveAdminNavigationItem(service navigationService, logger *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			httpresponse.Problem(w, http.StatusBadRequest, "Invalid navigation form.")
+			return
+		}
+		if err := service.MoveNavigationItem(r.Context(), r.FormValue("path"), r.FormValue("direction")); err != nil {
+			writeAdminProblem(logger, w, err, "Navigation path")
+			return
+		}
+		httpprefix.Redirect(w, r, "/admin/navigation", http.StatusSeeOther)
+	}
+}

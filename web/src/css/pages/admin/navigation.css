@@ -78,3 +78,19 @@
     justify-self: start;
   }
 }
+
+.navigation-settings-row + .navigation-settings-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.navigation-order-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.navigation-order-form .button {
+  min-width: 36px;
+  justify-content: center;
+}

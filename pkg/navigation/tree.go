@@ -28,6 +28,8 @@ type Options struct {
 	ShowPageCounts bool
 	// Icons contains explicitly configured icons keyed by complete navigation path.
 	Icons map[string]string
+	// Order ranks explicitly ordered siblings before unspecified entries; lower values come first.
+	Order map[string]int
 }
 
 // Node is one page or folder in the slug-derived navigation tree.
@@ -127,7 +129,7 @@ func Build(pages []Page, options Options) []Node {
 
 	activeSlug := strings.Trim(strings.TrimSpace(options.ActiveSlug), "/")
 
-	return nodes(root, 0, activeSlug, expanded, options.ShowPageCounts)
+	return nodes(root, 0, activeSlug, expanded, options.ShowPageCounts, options.Order)
 }
 
 // Children returns the direct children of slug, including their nested descendants.
@@ -152,11 +154,11 @@ func children(tree []Node, slug string) (descendants []Node, found bool) {
 }
 
 // nodes recursively converts internal branches into sorted navigation nodes.
-func nodes(parent *branch, depth int, activeSlug string, expanded map[string]bool, showPageCounts bool) []Node {
+func nodes(parent *branch, depth int, activeSlug string, expanded map[string]bool, showPageCounts bool, order map[string]int) []Node {
 	result := make([]Node, 0, len(parent.children))
 
 	for _, child := range parent.children {
-		children := nodes(child, depth+1, activeSlug, expanded, showPageCounts)
+		children := nodes(child, depth+1, activeSlug, expanded, showPageCounts, order)
 		active := child.page && child.slug == activeSlug
 		containsActive := active
 		pageCount := 0
@@ -187,7 +189,20 @@ func nodes(parent *branch, depth int, activeSlug string, expanded map[string]boo
 		})
 	}
 
-	slices.SortFunc(result, compareNodes)
+	slices.SortFunc(result, func(left, right Node) int {
+		l, lok := order[left.Slug]
+		r, rok := order[right.Slug]
+		if lok != rok {
+			if lok {
+				return -1
+			}
+			return 1
+		}
+		if lok && l != r {
+			return cmp.Compare(l, r)
+		}
+		return compareNodes(left, right)
+	})
 	return result
 }
 

@@ -98,6 +98,11 @@ func movePage(ctx context.Context, tx pgx.Tx, oldSlug, newSlug string, options d
 	if err := applyPageMoves(ctx, tx, moved, user.ID); err != nil {
 		return err
 	}
+	if options.MoveChildren {
+		if err := moveSyntheticNavigationPaths(ctx, tx, oldSlug, newSlug); err != nil {
+			return err
+		}
+	}
 	if err := retargetMovedPageLinks(ctx, tx, moved); err != nil {
 		return err
 	}
@@ -183,6 +188,12 @@ WHERE path=$1`, item.oldSlug, item.newSlug); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
+UPDATE navigation_order
+SET path=$2
+WHERE path=$1`, item.oldSlug, item.newSlug); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
 INSERT INTO page_aliases(alias,page_id)
 VALUES($1,$2)
 ON CONFLICT(alias) DO UPDATE
@@ -192,6 +203,22 @@ SET page_id=EXCLUDED.page_id`, item.oldSlug, item.id); err != nil {
 	}
 
 	return nil
+}
+
+// moveSyntheticNavigationPaths preserves settings on folders that do not have a page of their own.
+// Page-backed entries were already renamed by applyPageMoves.
+func moveSyntheticNavigationPaths(ctx context.Context, tx pgx.Tx, oldSlug, newSlug string) error {
+	if _, err := tx.Exec(ctx, `
+UPDATE navigation_icons
+SET path=$2 || substr(path, char_length($1)+1)
+WHERE starts_with(path, $1 || '/')`, oldSlug, newSlug); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+UPDATE navigation_order
+SET path=$2 || substr(path, char_length($1)+1)
+WHERE starts_with(path, $1 || '/')`, oldSlug, newSlug)
+	return err
 }
 
 // retargetMovedPageLinks updates normalized link targets that point at moved pages.

@@ -86,6 +86,7 @@ func registerAdminContentRoutes(
 	mux.Handle("POST /admin/templates/{id}", protect(endpoint.UpdateAdminPageTemplate(config.Templates, config.Logger)))
 	mux.Handle("POST /admin/templates/{id}/delete", protect(endpoint.DeleteAdminPageTemplate(config.Templates, config.Logger)))
 	mux.Handle("GET /admin/navigation", protect(endpoint.AdminNavigation(config.BrowserContext, config.Navigation, config.Views)))
+	mux.Handle("POST /admin/navigation/move", protect(endpoint.MoveAdminNavigationItem(config.Navigation, config.Logger)))
 	mux.Handle("POST /admin/navigation", protect(endpoint.SaveAdminNavigationIcon(config.Navigation, config.Logger)))
 	mux.Handle("GET /admin/bin", protect(endpoint.AdminBin(config.BrowserContext, config.RecycleBin, config.Views)))
 	mux.Handle("POST /admin/bin/restore/{slug...}", protect(endpoint.RestoreAdminPage(config.RecycleBin, config.Logger)))

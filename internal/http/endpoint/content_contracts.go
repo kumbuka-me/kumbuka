@@ -12,6 +12,8 @@ type navigationService interface {
 	VisiblePages(context.Context, domain.User) ([]domain.Page, error)
 	NavigationItems(context.Context) ([]domain.NavigationItem, error)
 	NavigationIcons(context.Context) (map[string]string, error)
+	NavigationOrder(context.Context) (map[string]int, error)
+	MoveNavigationItem(context.Context, string, string) error
 	SetNavigationIcon(context.Context, string, string) error
 }
 

@@ -112,6 +112,16 @@ WHERE NOT EXISTS (
 )`); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `
+DELETE FROM navigation_order AS icon
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM pages
+  WHERE slug=icon.path
+     OR slug LIKE icon.path || '/%'
+)`); err != nil {
+		return err
+	}
 
 	return tx.Commit(ctx)
 }

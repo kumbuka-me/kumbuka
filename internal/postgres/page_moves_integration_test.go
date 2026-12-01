@@ -40,6 +40,36 @@ func TestPageMovesPreserveEveryHistoricalSlug(t *testing.T) {
 	assert.Equal(t, child, aliasPageID(t, ctx, database, "baz/child"))
 }
 
+// TestSubtreeMovePreservesSyntheticFolderNavigation verifies order and icons follow folder renames.
+func TestSubtreeMovePreservesSyntheticFolderNavigation(t *testing.T) {
+	ctx := context.Background()
+	database, err := Open(ctx, integrationDatabase(t), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	require.NoError(t, err)
+	t.Cleanup(database.Close)
+	user, err := database.EnsureAdministrator(ctx, "navigation-move", "", "Navigation Move")
+	require.NoError(t, err)
+
+	insertMoveTestPage(t, ctx, database, "before", user.ID)
+	insertMoveTestPage(t, ctx, database, "before/section/child", user.ID)
+	_, err = database.pool.Exec(ctx, `
+INSERT INTO navigation_order(path, position)
+VALUES ('before/section', 1), ('before/section/child', 2)`)
+	require.NoError(t, err)
+	require.NoError(t, database.SetNavigationIcon(ctx, "before/section", "folder-lucide"))
+
+	require.NoError(t, database.MovePage(ctx, "before", "after", domain.MovePageOptions{MoveChildren: true}, user))
+	order, err := database.NavigationOrder(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, order["after/section"])
+	assert.Equal(t, 2, order["after/section/child"])
+	assert.NotContains(t, order, "before/section")
+	assert.NotContains(t, order, "before/section/child")
+	icons, err := database.NavigationIcons(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "folder-lucide", icons["after/section"])
+	assert.NotContains(t, icons, "before/section")
+}
+
 func TestPageMoveRejectsAliasOwnedByAnotherPage(t *testing.T) {
 	ctx := context.Background()
 	database, err := Open(ctx, integrationDatabase(t), slog.New(slog.NewTextHandler(io.Discard, nil)))

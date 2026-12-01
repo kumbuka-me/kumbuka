@@ -145,6 +145,7 @@ func presentNavigation(context viewer.Context, requestPath string) []navigation.
 		Expanded:       expanded,
 		ShowPageCounts: preferences.ShowNavigationPageCounts,
 		Icons:          navigationIcons,
+		Order:          context.NavigationOrder,
 	})
 	return result
 }
