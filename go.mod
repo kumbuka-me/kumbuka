@@ -12,7 +12,7 @@ require (
 	github.com/go-jose/go-jose/v4 v4.1.9
 	github.com/go-quickjs/go-quickjs v0.46.0
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/kaugesaar/lucide-go v0.46.0
+	github.com/kaugesaar/lucide-go v0.47.0
 	github.com/kumbuka-me/sdk v0.33.0
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/pelletier/go-toml/v2 v2.4.3
@@ -21,12 +21,12 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/yuin/goldmark/v2 v2.1.16
+	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/net v0.63.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.44.0
-	go.yaml.in/yaml/v4 v4.0.0
 )
 
 require (
