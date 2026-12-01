@@ -11,10 +11,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
+	"go.yaml.in/yaml/v4"
 )
 
-//go:embed *.toml
+//go:embed *.yaml
 var Files embed.FS
 
 // DefaultTheme is the embedded fallback used before a user selects a preference.
@@ -32,61 +32,60 @@ const (
 
 // Theme defines one file-backed theme available to the Kumbuka interface.
 type Theme struct {
-	// Title is derived from the theme filename without its extension.
-	Title string `json:"title"        toml:"-"`
+	Title string `json:"title" yaml:"-"`
 	// ColorScheme controls browser-native light or dark rendering.
-	ColorScheme ColorScheme `json:"color_scheme" toml:"color_scheme"`
+	ColorScheme ColorScheme `json:"color_scheme" yaml:"color_scheme"`
 	// Colors contains the semantic colors consumed by Kumbuka components.
-	Colors Colors `json:"colors"       toml:"colors"`
+	Colors Colors `json:"colors" yaml:"colors"`
 }
 
 // Colors defines the semantic color roles understood by the Kumbuka interface.
 type Colors struct {
 	// Background is the application canvas behind all content.
-	Background string `json:"background"       toml:"background"`
+	Background string `json:"background" yaml:"background"`
 	// Surface is the default container and control background.
-	Surface string `json:"surface"          toml:"surface"`
+	Surface string `json:"surface" yaml:"surface"`
 	// SurfaceElevated is used for visually raised or emphasized surfaces.
-	SurfaceElevated string `json:"surface_elevated" toml:"surface_elevated"`
+	SurfaceElevated string `json:"surface_elevated" yaml:"surface_elevated"`
 	// SurfaceHover is used when an interactive surface is hovered.
-	SurfaceHover string `json:"surface_hover"    toml:"surface_hover"`
+	SurfaceHover string `json:"surface_hover" yaml:"surface_hover"`
 
 	// Text is the primary foreground color.
-	Text string `json:"text"           toml:"text"`
+	Text string `json:"text" yaml:"text"`
 	// TextSecondary is used for supporting foreground content.
-	TextSecondary string `json:"text_secondary" toml:"text_secondary"`
+	TextSecondary string `json:"text_secondary" yaml:"text_secondary"`
 	// TextTertiary is used for low-emphasis metadata.
-	TextTertiary string `json:"text_tertiary"  toml:"text_tertiary"`
+	TextTertiary string `json:"text_tertiary" yaml:"text_tertiary"`
 	// Muted is used for subdued labels and placeholder content.
-	Muted string `json:"muted"          toml:"muted"`
+	Muted string `json:"muted" yaml:"muted"`
 
 	// Border is the default separator and control border color.
-	Border string `json:"border"        toml:"border"`
+	Border string `json:"border" yaml:"border"`
 	// BorderStrong is used for emphasized borders and focus states.
-	BorderStrong string `json:"border_strong" toml:"border_strong"`
+	BorderStrong string `json:"border_strong" yaml:"border_strong"`
 	// BorderSubtle is used for low-emphasis separators.
-	BorderSubtle string `json:"border_subtle" toml:"border_subtle"`
+	BorderSubtle string `json:"border_subtle" yaml:"border_subtle"`
 
 	// Accent is the primary interactive and link color.
-	Accent string `json:"accent"           toml:"accent"`
+	Accent string `json:"accent" yaml:"accent"`
 	// AccentSecondary is the secondary interactive accent color.
-	AccentSecondary string `json:"accent_secondary" toml:"accent_secondary"`
+	AccentSecondary string `json:"accent_secondary" yaml:"accent_secondary"`
 	// AccentSoft is the low-emphasis accent used for decorative highlights.
-	AccentSoft string `json:"accent_soft"      toml:"accent_soft"`
+	AccentSoft string `json:"accent_soft" yaml:"accent_soft"`
 
 	// Success indicates successful or helpful states.
-	Success string `json:"success" toml:"success"`
+	Success string `json:"success" yaml:"success"`
 	// Warning indicates cautionary states.
-	Warning string `json:"warning" toml:"warning"`
+	Warning string `json:"warning" yaml:"warning"`
 	// Error indicates validation and request errors.
-	Error string `json:"error"   toml:"error"`
+	Error string `json:"error" yaml:"error"`
 	// Danger indicates destructive actions or critical states.
-	Danger string `json:"danger"  toml:"danger"`
+	Danger string `json:"danger" yaml:"danger"`
 
 	// SelectionText is the foreground color for selected text.
-	SelectionText string `json:"selection_text"       toml:"selection_text"`
+	SelectionText string `json:"selection_text" yaml:"selection_text"`
 	// SelectionBackground is the background color for selected text.
-	SelectionBackground string `json:"selection_background" toml:"selection_background"`
+	SelectionBackground string `json:"selection_background" yaml:"selection_background"`
 }
 
 // Load reads themes from source and overlays themes from an optional directory.
@@ -118,7 +117,7 @@ func Find(available []Theme, name string) (theme Theme, found bool) {
 	return Theme{}, false
 }
 
-// loadFS loads all TOML theme files from the provided filesystem root.
+// loadFS loads YAML theme files from the provided filesystem root.
 func loadFS(source fs.FS, root string) ([]Theme, error) {
 	entries, err := fs.ReadDir(source, root)
 	if err != nil {
@@ -127,23 +126,24 @@ func loadFS(source fs.FS, root string) ([]Theme, error) {
 
 	var available []Theme
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.EqualFold(path.Ext(entry.Name()), ".toml") {
+		if entry.IsDir() {
+			continue
+		}
+		if strings.EqualFold(path.Ext(entry.Name()), ".toml") {
+			return nil, fmt.Errorf("theme %s: TOML is no longer supported; convert the theme to .yaml", entry.Name())
+		}
+		if !strings.EqualFold(path.Ext(entry.Name()), ".yaml") {
 			continue
 		}
 
-		file, err := source.Open(path.Join(root, entry.Name()))
+		body, err := fs.ReadFile(source, path.Join(root, entry.Name()))
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read theme %s: %w", entry.Name(), err)
 		}
 
-		var theme Theme
-		decodeErr := toml.NewDecoder(file).DisallowUnknownFields().Decode(&theme)
-		closeErr := file.Close()
-		if decodeErr != nil {
-			return nil, fmt.Errorf("parse theme %s: %w", entry.Name(), decodeErr)
-		}
-		if closeErr != nil {
-			return nil, closeErr
+		theme, err := decodeTheme(body)
+		if err != nil {
+			return nil, fmt.Errorf("parse theme %s: %w", entry.Name(), err)
 		}
 
 		theme.Title = strings.TrimSuffix(entry.Name(), path.Ext(entry.Name()))
@@ -156,6 +156,19 @@ func loadFS(source fs.FS, root string) ([]Theme, error) {
 
 	sortThemes(available)
 	return available, nil
+}
+
+// decodeTheme parses and validates a single YAML theme document.
+func decodeTheme(body []byte) (Theme, error) {
+	var theme Theme
+	if err := yaml.Load(body, &theme,
+		yaml.WithKnownFields(),
+		yaml.WithUniqueKeys(),
+	); err != nil {
+		return Theme{}, err
+	}
+
+	return theme, nil
 }
 
 // merge overlays themes with matching titles and preserves deterministic ordering.

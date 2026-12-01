@@ -43,7 +43,7 @@ type Flags struct {
 	PluginUpdateCheckInterval time.Duration
 	// ReadOnly blocks state-changing application requests while allowing authentication flows.
 	ReadOnly bool
-	// ThemeDirectory optionally overlays embedded themes with TOML files from disk.
+	// ThemeDirectory optionally overlays embedded themes with YAML files from disk.
 	ThemeDirectory string
 	// WASMEngine selects compiler or interpreter mode for runtime comparisons.
 	WASMEngine string
@@ -120,7 +120,7 @@ func registerApplicationFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 		&cfg.ThemeDirectory,
 		"theme-directory",
 		"",
-		"Directory containing custom theme TOML files that override or extend embedded themes",
+		"Directory containing custom theme YAML files that override or extend embedded themes",
 	).
 		Section(appkitconfig.SectionServer).
 		Placeholder("DIR").

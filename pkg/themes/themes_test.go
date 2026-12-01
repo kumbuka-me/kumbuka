@@ -10,29 +10,29 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const testTheme = `color_scheme = "dark"
+const testTheme = `color_scheme: dark
 
-[colors]
-background = "#000001"
-surface = "#000002"
-surface_elevated = "#000003"
-surface_hover = "#000004"
-text = "#ffffff"
-text_secondary = "#eeeeee"
-text_tertiary = "#dddddd"
-muted = "#aaaaaa"
-border = "#222222"
-border_strong = "#333333"
-border_subtle = "#111111"
-accent = "#123456"
-accent_secondary = "#234567"
-accent_soft = "#345678"
-success = "#456789"
-warning = "#56789a"
-error = "#6789ab"
-danger = "#789abc"
-selection_text = "#ffffff"
-selection_background = "#123456"
+colors:
+  background: "#000001"
+  surface: "#000002"
+  surface_elevated: "#000003"
+  surface_hover: "#000004"
+  text: "#ffffff"
+  text_secondary: "#eeeeee"
+  text_tertiary: "#dddddd"
+  muted: "#aaaaaa"
+  border: "#222222"
+  border_strong: "#333333"
+  border_subtle: "#111111"
+  accent: "#123456"
+  accent_secondary: "#234567"
+  accent_soft: "#345678"
+  success: "#456789"
+  warning: "#56789a"
+  error: "#6789ab"
+  danger: "#789abc"
+  selection_text: "#ffffff"
+  selection_background: "#123456"
 `
 
 func TestLoadEmbeddedThemeCatalog(t *testing.T) {
@@ -81,7 +81,7 @@ func TestLoadUsesProvidedThemeSource(t *testing.T) {
 	t.Parallel()
 
 	available, err := Load(fstest.MapFS{
-		"Fixture.toml": &fstest.MapFile{Data: []byte(testTheme)},
+		"Fixture.yaml": &fstest.MapFile{Data: []byte(testTheme)},
 	}, "")
 
 	require.NoError(t, err)
@@ -103,12 +103,12 @@ func TestLoadRejectsInvalidProvidedTheme(t *testing.T) {
 	t.Parallel()
 
 	_, err := Load(fstest.MapFS{
-		"Broken.toml": &fstest.MapFile{Data: []byte(`color_scheme = "dark"` + "\n")},
+		"Broken.yaml": &fstest.MapFile{Data: []byte("color_scheme: dark\n")},
 	}, "")
 
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "load builtin themes")
-	assert.ErrorContains(t, err, "theme Broken.toml")
+	assert.ErrorContains(t, err, "theme Broken.yaml")
 	assert.ErrorContains(t, err, "colors.")
 	assert.ErrorContains(t, err, "is required")
 }
@@ -117,8 +117,8 @@ func TestLoadSortsProvidedThemes(t *testing.T) {
 	t.Parallel()
 
 	available, err := Load(fstest.MapFS{
-		"Zulu.toml":  &fstest.MapFile{Data: []byte(testTheme)},
-		"alpha.toml": &fstest.MapFile{Data: []byte(testTheme)},
+		"Zulu.yaml":  &fstest.MapFile{Data: []byte(testTheme)},
+		"alpha.yaml": &fstest.MapFile{Data: []byte(testTheme)},
 	}, "")
 
 	require.NoError(t, err)
@@ -143,7 +143,7 @@ func TestLoadOverlaysThemeByFilename(t *testing.T) {
 	t.Parallel()
 
 	directory := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(directory, "Dark.toml"), []byte(testTheme), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "Dark.yaml"), []byte(testTheme), 0o600))
 
 	available, err := Load(Files, directory)
 	require.NoError(t, err)
@@ -158,13 +158,34 @@ func TestLoadRejectsUnknownFields(t *testing.T) {
 	t.Parallel()
 
 	directory := t.TempDir()
-	custom := `color_scheme = "dark"
-unknown = "value"
+	custom := `color_scheme: dark
+unknown: value
 `
 
-	require.NoError(t, os.WriteFile(filepath.Join(directory, "Broken.toml"), []byte(custom), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "Broken.yaml"), []byte(custom), 0o600))
 
 	_, err := Load(Files, directory)
 
 	require.Error(t, err)
+}
+
+// TestLoadRejectsLegacyTOMLThemeFiles ensures no TOML compatibility survives.
+func TestLoadRejectsLegacyTOMLThemeFiles(t *testing.T) {
+	t.Parallel()
+	_, err := Load(fstest.MapFS{"Legacy.toml": &fstest.MapFile{Data: []byte("color_scheme = \"dark\"\n")}}, "")
+	require.ErrorContains(t, err, "TOML is no longer supported")
+}
+
+// TestLoadRejectsMultipleYAMLDocuments ensures one file defines one theme.
+func TestLoadRejectsMultipleYAMLDocuments(t *testing.T) {
+	t.Parallel()
+	_, err := Load(fstest.MapFS{"Broken.yaml": &fstest.MapFile{Data: []byte(testTheme + "---\n" + testTheme)}}, "")
+	require.ErrorContains(t, err, "multiple YAML documents")
+}
+
+// TestLoadRejectsUnknownColors rejects unrecognized semantic theme colors.
+func TestLoadRejectsUnknownColors(t *testing.T) {
+	t.Parallel()
+	_, err := Load(fstest.MapFS{"Broken.yaml": &fstest.MapFile{Data: []byte(testTheme + "  missing_color: '#ffffff'\n")}}, "")
+	require.ErrorContains(t, err, "missing_color")
 }

@@ -74,7 +74,7 @@ Administrators reorder pages and synthetic folders using the Up/Down buttons in 
 
 The database stores sibling positions internally, but administrators do not manage numeric values. A reorder updates the entire sibling group in one transaction. Moving or renaming a page subtree also preserves ordering for its synthetic folders.
 
-Standalone static sites configure their own navigation order using child-name arrays in the `[navigation]` section of `kumbuka-site.toml`, without a separate navigation file. Kumbuka and the CLI use the same tree sorter, but a standalone site does not read the live wiki database.
+Standalone static sites configure their own page and section hierarchy using a MkDocs-style `nav:` tree in `kumbuka-site.yaml`. Filenames are relative to the Markdown source directory and include `.md`. Kumbuka and the CLI share navigation node types and presentation, but a standalone site does not read the live wiki database. Bundled and custom themes use `.yaml` files; legacy `.toml` theme files are rejected.
 
 ## WASM memory diagnostics (development)
 
