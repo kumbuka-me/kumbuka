@@ -13,7 +13,7 @@ COPY web/src ./web/src
 RUN ./scripts/web/build.sh
 
 
-FROM alpine:3.24 AS plugins
+FROM alpine:3.25 AS plugins
 WORKDIR /src
 
 RUN apk add --no-cache curl unzip
