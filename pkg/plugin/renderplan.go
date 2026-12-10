@@ -99,6 +99,8 @@ type SourceUsageBinding struct {
 
 // RenderPlan is the immutable render-only view of the active registry. It is rebuilt only when plugin lifecycle state changes and shared by all renders of that generation. Callers must not mutate its slices or maps.
 type RenderPlan struct {
+	// SourceResolvers maps schemes to immutable resolver contributions.
+	SourceResolvers map[string]SourceResolverBinding
 	// Generation stores the generation value used by render plan.
 	Generation uint64
 	// ContentPreprocessors contains the content preprocessors associated with render plan.
@@ -138,9 +140,10 @@ type renderPlanBuilder struct {
 func buildRenderPlan(entries []Entry, generation uint64) *RenderPlan {
 	builder := &renderPlanBuilder{
 		plan: &RenderPlan{
-			Generation: generation,
-			Macros:     make(map[string]MacroBinding),
-			lifetimes:  make([]*lifetime, 0, len(entries)),
+			Generation:      generation,
+			Macros:          make(map[string]MacroBinding),
+			SourceResolvers: make(map[string]SourceResolverBinding),
+			lifetimes:       make([]*lifetime, 0, len(entries)),
 		},
 		seenUsage: make(map[string]bool),
 	}
@@ -180,6 +183,9 @@ func (b *renderPlanBuilder) selector(pluginID string, candidate any) RenderSelec
 func (b *renderPlanBuilder) addEntry(entry Entry) {
 	pluginID := entry.Descriptor.ID
 	b.plan.lifetimes = append(b.plan.lifetimes, entry.lifetime)
+	for _, module := range entry.Contributions.SourceResolvers {
+		b.plan.SourceResolvers[module.Scheme] = SourceResolverBinding{Owner: pluginID, Module: module}
+	}
 
 	for _, module := range entry.Contributions.ContentPreprocessors {
 		b.plan.ContentPreprocessors = append(b.plan.ContentPreprocessors, ContentPreprocessorBinding{
@@ -251,6 +257,7 @@ func (b *renderPlanBuilder) finish() *RenderPlan {
 // renderUsageFingerprint returns a stable digest for source-aware render selectors.
 func renderUsageFingerprint(descriptors []SourceUsageBinding) string {
 	hash := sha256.New()
+	hash.Write([]byte("source-fence-v1\x00"))
 	for _, descriptor := range descriptors {
 		hash.Write([]byte(descriptor.PluginID))
 		hash.Write([]byte{0})

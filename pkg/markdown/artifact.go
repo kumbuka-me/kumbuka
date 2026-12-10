@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -15,7 +14,7 @@ import (
 	"github.com/kumbuka-me/sdk/pluginpackage"
 )
 
-const renderArtifactVersion = 2
+const renderArtifactVersion = 3
 
 // SetArtifactBuild identifies the core renderer build used by persisted page artifacts. Release builds should pass their version/commit so an upgrade invalidates old HTML.
 func (r *Renderer) SetArtifactBuild(version, commit string) {
@@ -75,7 +74,7 @@ func PluginAffectsArtifact(manifest pluginpackage.Manifest) bool {
 
 // CanPersist reports whether a page can be rendered once without capturing request-local authorization or mutable plugin resource data.
 func (r *Renderer) CanPersist(source string, usage *pluginusage.Index) bool {
-	if sourceHasDynamicMarkdown(source) {
+	if strings.Contains(source, "source=") || sourceHasDynamicMarkdown(source) {
 		return false
 	}
 	if r.manager == nil {
@@ -144,7 +143,12 @@ func manifestHasSelectedDynamicModule(item plugin.LoadedPlugin, selected map[str
 
 // hasDynamicReadPermission reports whether a plugin manifest grants a dynamic read capability.
 func hasDynamicReadPermission(permissions []string) bool {
-	return slices.ContainsFunc(permissions, dynamicReadPermission)
+	for _, permission := range permissions {
+		if dynamicReadPermission(permission) {
+			return true
+		}
+	}
+	return false
 }
 
 // dynamicReadPermission reports whether a permission can make rendered output depend on mutable request-time data.

@@ -55,3 +55,18 @@
 .kumbuka-plugin-block.kumbuka-plugin-loading > .kumbuka-loading {
   min-height: 5rem;
 }
+
+/* Host-owned downloads remain unavailable until their bounded payload is validated. */
+[data-kumbuka-download][hidden] {
+  display: none !important;
+}
+
+[data-kumbuka-download] {
+  margin-block: 0.75rem;
+}
+
+@media print {
+  [data-kumbuka-download] {
+    display: none !important;
+  }
+}

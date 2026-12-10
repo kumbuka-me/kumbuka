@@ -121,6 +121,7 @@
             ? target.closest<HTMLAnchorElement>("a[href]")
             : null;
         if (link) {
+          if (link.getAttribute("href")?.startsWith("#") && (!link.target || link.target === "_self")) return;
           event.preventDefault();
           if (event.isTrusted)
             parent.postMessage(

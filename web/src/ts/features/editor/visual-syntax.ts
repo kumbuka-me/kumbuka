@@ -10,8 +10,20 @@ export function matchKumbukaInlineSyntax(source: string): string | null {
   return null;
 }
 
+// Matches an empty, source-backed fenced block without consuming adjacent Markdown.
+export function matchSourceFence(source: string): string | null {
+  const opening = /^ {0,3}(`{3,}|~{3,})[^\s`~]+[ \t]+source="(?:[^"\\\r\n]|\\.)+"[ \t]*\r?\n/.exec(source);
+  if (!opening) return null;
+  const rest = source.slice(opening[0].length);
+  const closing = /^(?:[ \t]*\r?\n)* {0,3}(`{3,}|~{3,})[ \t]*(?=\r?\n|$)/.exec(rest);
+  if (!closing || closing[1][0] !== opening[1][0] || closing[1].length < opening[1].length) return null;
+  return opening[0] + closing[0];
+}
+
 // Matches one standalone Kumbuka directive line such as a table directive.
 export function matchKumbukaBlockSyntax(source: string): string | null {
+  const fence = matchSourceFence(source);
+  if (fence) return fence;
   const match = /^\{[A-Za-z][A-Za-z0-9_-]*(?:[ \t]+[^{}\n]*)?\}(?=\n|$)/.exec(
     source,
   );
@@ -22,6 +34,8 @@ export function matchKumbukaBlockSyntax(source: string): string | null {
 // Returns a compact human label for raw Kumbuka syntax shown in visual mode.
 export function visualSyntaxLabel(raw: string): string {
   const trimmed = raw.trim();
+  const fence = /^(`{3,}|~{3,})([^\s]+)[ \t]+source=/.exec(trimmed);
+  if (fence) return "File source · " + fence[2];
   const macro = /^\{\{\s*([^\s}]+)/.exec(trimmed);
   if (macro) {
     const name = macro[1] || "macro";

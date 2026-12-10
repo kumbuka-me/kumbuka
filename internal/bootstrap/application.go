@@ -272,6 +272,8 @@ func (a *Application) configurePluginRuntime(
 	if err != nil {
 		return fmt.Errorf("create plugin runtime: %w", err)
 	}
+	renderer.SetSourceResolver(attachmentSourceResolver(a.media))
+	renderer.SetSourceAuthorizer(authorizeWikiSource)
 	a.renderer = renderer
 	infrastructure.metrics.RegisterPluginProvider(renderer.PluginManager())
 

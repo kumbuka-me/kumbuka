@@ -17,12 +17,14 @@ const (
 	ModuleTypeExporter            ModuleType = "exporter"
 	ModuleTypeIconResource        ModuleType = "icon-resource"
 	ModuleTypeMacro               ModuleType = "macro"
-	ModuleTypeMarkdownSyntax      ModuleType = "markdown-syntax"
-	ModuleTypePageAction          ModuleType = "page-action"
-	ModuleTypeRenderPolicy        ModuleType = "render-policy"
-	ModuleTypeRendererExtension   ModuleType = "renderer-extension"
-	ModuleTypeSettings            ModuleType = "settings"
-	ModuleTypeWidget              ModuleType = "widget"
+	// ModuleTypeSourceResolver resolves a named source scheme.
+	ModuleTypeSourceResolver    ModuleType = "source-resolver"
+	ModuleTypeMarkdownSyntax    ModuleType = "markdown-syntax"
+	ModuleTypePageAction        ModuleType = "page-action"
+	ModuleTypeRenderPolicy      ModuleType = "render-policy"
+	ModuleTypeRendererExtension ModuleType = "renderer-extension"
+	ModuleTypeSettings          ModuleType = "settings"
+	ModuleTypeWidget            ModuleType = "widget"
 )
 
 // StorageNamespace identifies one persisted plugin-value namespace owned by Kumbuka.

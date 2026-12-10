@@ -18,6 +18,20 @@ import (
 
 // renderPipeline pins one immutable global render plan for the whole document, including nested Markdown and the variable-provenance rendering pass.
 type renderPipeline struct {
+	// sourceResolver is the request-local host source provider.
+	sourceResolver SourceResolver
+	// sourceAuthorize checks host access to all providers.
+	sourceAuthorize SourceAuthorizer
+	// allowedSourceRefs contains only references explicitly authored in the original Markdown.
+	allowedSourceRefs map[string]bool
+	// resolvedSources caches raw source bytes only within this render.
+	resolvedSources map[string]string
+	// resolvedSourceCount bounds total block resolutions, including repeats.
+	resolvedSourceCount int
+	// resolvedSourceBytes bounds cumulative resolved content, including repeated blocks.
+	resolvedSourceBytes int
+	// hasExternalSources marks request-dependent output.
+	hasExternalSources bool
 	// context carries cancellation through the complete render.
 	context context.Context
 	// locale is the canonical interface locale selected for this render.
@@ -80,19 +94,28 @@ func newRenderPipeline(plan *plugin.RenderPlan, features map[string]bool, functi
 	pagePlan := newPageRenderPlan(plan, usage, exportParameters)
 	stop()
 
+	allowedSourceRefs := make(map[string]bool)
+	for _, reference := range SourceReferences(source) {
+		allowedSourceRefs[reference] = true
+	}
+
 	return &renderPipeline{
-		context:          functions.Context,
-		locale:           functions.Locale,
-		trace:            trace,
-		capabilities:     capabilities,
-		plan:             plan,
-		features:         plan.RenderFeatures(features),
-		macros:           maps.Clone(functions.Macros),
-		exportParameters: exportParameters,
-		deferMacro:       functions.DeferMacro,
-		deferredVersion:  functions.DeferredVersion,
-		usageSource:      source,
-		pagePlan:         pagePlan,
+		sourceAuthorize:   functions.SourceAuthorize,
+		allowedSourceRefs: allowedSourceRefs,
+		context:           functions.Context,
+		sourceResolver:    functions.SourceResolver,
+		resolvedSources:   make(map[string]string),
+		locale:            functions.Locale,
+		trace:             trace,
+		capabilities:      capabilities,
+		plan:              plan,
+		features:          plan.RenderFeatures(features),
+		macros:            maps.Clone(functions.Macros),
+		exportParameters:  exportParameters,
+		deferMacro:        functions.DeferMacro,
+		deferredVersion:   functions.DeferredVersion,
+		usageSource:       source,
+		pagePlan:          pagePlan,
 	}
 }
 

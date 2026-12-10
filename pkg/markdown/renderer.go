@@ -22,6 +22,10 @@ import (
 
 // Renderer converts Kumbuka Markdown into sanitized HTML.
 type Renderer struct {
+	// sourceResolver is the host-owned default source resolver, set before serving requests.
+	sourceResolver SourceResolver
+	// sourceAuthorize checks access before any source provider is invoked.
+	sourceAuthorize SourceAuthorizer
 	// sanitizer removes unsafe HTML from rendered output.
 	sanitizer *bluemonday.Policy
 	// registry stores the registry value used by renderer.
@@ -46,6 +50,8 @@ type Heading struct {
 
 // RenderedPage contains sanitized page HTML and its extracted heading structure.
 type RenderedPage struct {
+	// HasExternalSources prevents persistence of request-local resolved content.
+	HasExternalSources bool
 	// HTML is the sanitized rendered Markdown.
 	HTML string
 	// Contents contains headings in document order.
@@ -58,6 +64,10 @@ type RenderedPage struct {
 
 // Functions supplies request-local plugin capabilities and export data. Bindings cannot activate an unregistered macro.
 type Functions struct {
+	// SourceResolver reads host-owned sources for this render.
+	SourceResolver SourceResolver
+	// SourceAuthorize checks request-local authorization for all source schemes.
+	SourceAuthorize SourceAuthorizer
 	// Locale is the canonical interface locale selected for this render.
 	Locale string
 	// Capabilities maps keys to capabilities values used by functions.
@@ -116,8 +126,11 @@ type markdownEngine struct {
 }
 
 // Convert parses source and renders the resulting AST to output.
-func (e markdownEngine) Convert(source []byte, output io.Writer) error {
+func (e markdownEngine) Convert(source []byte, output io.Writer, resolve func(string) (string, error)) error {
 	document := e.parser.Parse(source)
+	if err := resolveSourceBlocks(document, source, resolve); err != nil {
+		return err
+	}
 	return e.renderer.Render(output, source, document)
 }
 
@@ -244,6 +257,12 @@ func (r *Renderer) RenderPageResolvedWithFunctions(
 
 	trace := renderprofile.FromContext(execution)
 	functions.Context = execution
+	if functions.SourceResolver == nil {
+		functions.SourceResolver = r.sourceResolver
+	}
+	if functions.SourceAuthorize == nil {
+		functions.SourceAuthorize = r.sourceAuthorize
+	}
 
 	stop := trace.Measure("render_plan_acquire")
 	plan, release := r.registry.AcquireRenderPlan()
@@ -277,6 +296,7 @@ func (r *Renderer) RenderPageResolvedWithFunctions(
 	if err != nil {
 		return RenderedPage{}, err
 	}
+	rendered.HasExternalSources = options.pipeline.hasExternalSources
 	rendered.Inspectors = prepared.Inspectors
 	rendered.ExportFields = prepared.ExportFields
 	return rendered, nil
@@ -408,7 +428,9 @@ func (r *Renderer) renderRawResolved(
 	// Conversion invokes contributed parsers, transformers, and node renderers.
 	stop = options.pipeline.trace.Measure("goldmark")
 	_, err = plugin.Guard("Markdown conversion", func() (struct{}, error) {
-		return struct{}{}, engine(extensions, annotationRanges, mention.Ranges(source), options.RoutePrefix).Convert([]byte(source), &output)
+		return struct{}{}, engine(extensions, annotationRanges, mention.Ranges(source), options.RoutePrefix).Convert([]byte(source), &output, func(reference string) (string, error) {
+			return options.pipeline.resolveSource(ctx, reference)
+		})
 	})
 	stop()
 	if err != nil {

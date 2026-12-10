@@ -26,6 +26,7 @@ type Active = {
   stopLoading: () => void;
 };
 const active = new Map<HTMLElement, Active>();
+const downloadButtons = new WeakSet<HTMLButtonElement>();
 const deferred = new Map<HTMLElement, Module>();
 let visibilityObserver: IntersectionObserver | undefined;
 let catalog: Module[] | undefined;
@@ -409,9 +410,48 @@ function mountWhenNear(block: HTMLElement, module: Module): Promise<void> {
   return Promise.resolve();
 }
 
+// Wire inert, bounded text downloads in the parent document, never inside a sandbox.
+function setupPluginDownloads(root: Root): void {
+  for (const button of root.querySelectorAll<HTMLButtonElement>(
+    "[data-kumbuka-plugin][data-kumbuka-module] > button[data-kumbuka-download][data-kumbuka-payload]",
+  )) {
+    if (downloadButtons.has(button)) continue;
+    const filename = button.dataset.kumbukaDownload || "";
+    const payload = button.dataset.kumbukaPayload || "";
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.(yaml|yml|json|txt)$/.test(filename) || !payload || payload.length > 349528) continue;
+    let bytes: Uint8Array<ArrayBuffer>;
+    try {
+      bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));
+      if (bytes.length > 262144) continue;
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch { continue; }
+    downloadButtons.add(button);
+    button.addEventListener("click", (event) => {
+      if (!event.isTrusted || !navigator.userActivation.isActive) return;
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    });
+    button.hidden = false;
+  }
+}
+
 function watch(): void {
   if (watching) return;
   watching = true;
+  let theme = document.documentElement.dataset.theme;
+  new MutationObserver(() => {
+    const next = document.documentElement.dataset.theme;
+    if (theme === next) return;
+    theme = next;
+    for (const block of active.keys()) {
+      if (block.hasAttribute("data-kumbuka-theme-sensitive")) remove(block);
+    }
+    void renderPluginModules();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   new MutationObserver(() => {
     for (const block of active.keys()) if (!block.isConnected) remove(block);
     for (const block of deferred.keys())
@@ -421,6 +461,7 @@ function watch(): void {
 export async function renderPluginModules(
   root: Root = document,
 ): Promise<void> {
+  setupPluginDownloads(root);
   const blocks = [
     ...root.querySelectorAll<HTMLElement>(
       "[data-kumbuka-plugin][data-kumbuka-module]",

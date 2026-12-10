@@ -38,6 +38,9 @@ func validateRegistration(descriptor Descriptor, modules Contributions, entries 
 	if err := validateMacros(descriptor.ID, modules.Macros, state.macroNames); err != nil {
 		return err
 	}
+	if err := validateSourceResolvers(modules.SourceResolvers, entries); err != nil {
+		return err
+	}
 	if err := validateExecutableContributions(descriptor.ID, modules); err != nil {
 		return err
 	}
@@ -172,6 +175,7 @@ func validateContributionIDs(contributions Contributions) error {
 		// ids contains contribution identifiers in that category.
 		ids []string
 	}{
+		{kind: "source-resolver", ids: contributionIDs(contributions.SourceResolvers, func(module SourceResolverModule) string { return module.ID })},
 		{kind: "code-highlighter", ids: contributionIDs(contributions.CodeHighlighters, func(module CodeHighlighterModule) string { return module.ID })},
 		{kind: "content-change", ids: contributionIDs(contributions.ContentChanges, func(module ContentChangeModule) string { return module.ID })},
 		{kind: "widget", ids: contributionIDs(contributions.Widgets, func(module WidgetModule) string { return module.ID })},

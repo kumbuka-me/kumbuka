@@ -40,6 +40,8 @@ var (
 		".pdf":  "application/pdf",
 		".txt":  "text/plain; charset=utf-8",
 		".md":   "text/markdown; charset=utf-8",
+		".mmd":  "text/plain; charset=utf-8",
+		".go":   "text/plain; charset=utf-8",
 		".json": "application/json",
 		".yaml": "application/yaml",
 		".yml":  "application/yaml",

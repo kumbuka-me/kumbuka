@@ -249,9 +249,7 @@ export function kumbukaBlockNode(): AnyExtension {
       level: "block",
       start(source: string) {
         const match =
-          /(^|\n)\{[A-Za-z][A-Za-z0-9_-]*(?:[ \t]+[^{}\n]*)?\}(?=\n|$)/.exec(
-            source,
-          );
+          /(^|\n)(?:\{[A-Za-z][A-Za-z0-9_-]*(?:[ \t]+[^{}\n]*)?\}(?=\n|$)| {0,3}(?:`{3,}|~{3,})[^\s`~]+[ \t]+source=")/.exec(source);
         if (!match) return -1;
         return match.index + (match[1] ? 1 : 0);
       },

@@ -63,3 +63,22 @@ func TestSanitizerKeepsAccessibleCheckboxButtons(t *testing.T) {
 	require.Contains(t, output, `aria-label="Mark complete"`)
 	require.NotContains(t, output, `onclick`)
 }
+
+func TestSanitizerRestrictsPassivePluginPayloads(t *testing.T) {
+	t.Parallel()
+	t.Run("bounded inert markup", func(t *testing.T) {
+		t.Parallel()
+		input := `<div data-kumbuka-theme-sensitive><span data-kumbuka-payload="e30="></span><button hidden type="button" data-kumbuka-download="openapi.yaml" data-kumbuka-payload="e30=">Download</button></div>`
+		output := newSanitizer().Sanitize(input)
+		require.Contains(t, output, `data-kumbuka-theme-sensitive`)
+		require.Contains(t, output, `data-kumbuka-payload="e30="`)
+		require.Contains(t, output, `data-kumbuka-download="openapi.yaml"`)
+	})
+	t.Run("unsafe download metadata", func(t *testing.T) {
+		t.Parallel()
+		input := `<button data-kumbuka-download="../private.yaml" data-kumbuka-payload="<script>">Download</button><button data-kumbuka-download="page.html">Download</button>`
+		output := newSanitizer().Sanitize(input)
+		require.NotContains(t, output, `data-kumbuka-download`)
+		require.NotContains(t, output, `data-kumbuka-payload`)
+	})
+}

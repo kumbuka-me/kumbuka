@@ -104,6 +104,7 @@ func cloneEntry(entry Entry) Entry {
 	c.CodeHighlighters = slices.Clone(c.CodeHighlighters)
 	c.Postprocessors = slices.Clone(c.Postprocessors)
 	c.Macros = slices.Clone(c.Macros)
+	c.SourceResolvers = slices.Clone(c.SourceResolvers)
 	c.Widgets = slices.Clone(c.Widgets)
 	c.Exporters = slices.Clone(c.Exporters)
 	c.BrowserModules = slices.Clone(c.BrowserModules)

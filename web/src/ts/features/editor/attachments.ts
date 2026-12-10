@@ -6,6 +6,7 @@ import { requiredAttribute, requiredElement } from "../../core/dom.ts";
 import { isRecord, requireArrayOf } from "../../core/guards.ts";
 import { requestJSON } from "../../core/http.ts";
 import { insertMarkdownAtSelection } from "./toolbar.ts";
+import { openCodeLanguagePicker } from "./code-language-picker.ts";
 
 export interface AttachmentItem {
   id: number;
@@ -39,6 +40,12 @@ export function attachmentMarkdown(
   item: Pick<AttachmentItem, "filename" | "url">,
 ): string {
   return `[${item.filename}](${item.url})`;
+}
+
+// attachmentSourceMarkdown builds a source-backed fence using the stable attachment URL.
+export function attachmentSourceMarkdown(item: Pick<AttachmentItem, "url">, language: string): string {
+  if (!/^[a-zA-Z0-9_+.#-]+$/.test(language)) throw new Error("Invalid fenced code language");
+  return "```" + language + " source=" + JSON.stringify(item.url) + "\n```";
 }
 
 // Wires attachment dialog behavior.
@@ -135,7 +142,21 @@ function setupAttachmentDialog(form: HTMLFormElement): void {
         console.error("attachment deletion failed", error);
       }
     });
-    actions.append(insert, remove);
+    actions.append(insert);
+    if (item.size_bytes <= 262144 && (item.content_type.startsWith("text/") || ["application/json", "application/yaml", "application/toml"].includes(item.content_type))) {
+      const source = document.createElement("button");
+      source.type = "button";
+      source.className = "button";
+      source.textContent = "Insert as code block";
+      source.addEventListener("click", async () => {
+        const language = await openCodeLanguagePicker(item.filename.endsWith(".mmd") ? "mermaid" : "");
+        if (!language) return;
+        insertMarkdownAtSelection(editor, attachmentSourceMarkdown(item, language));
+        attachmentDialog.close();
+      });
+      actions.append(source);
+    }
+    actions.append(remove);
     element.append(info, actions);
     return element;
   }

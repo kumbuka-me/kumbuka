@@ -177,6 +177,9 @@ func (i *Instance) appendExecutableContribution(result *plugin.Contributions, mo
 		})
 	case plugin.ModuleTypeExporter:
 		result.Exporters = append(result.Exporters, i.exporterContribution(module))
+	case plugin.ModuleTypeSourceResolver:
+		adapter := rendererModule{instance: i, module: module}
+		result.SourceResolvers = append(result.SourceResolvers, plugin.SourceResolverModule{ID: module.ID, Scheme: module.Scheme, Resolve: adapter.resolveSource})
 	case plugin.ModuleTypeMacro:
 		result.Macros = append(result.Macros, macroModule{rendererModule{instance: i, module: module}})
 	default:

@@ -458,6 +458,8 @@ type RenderPolicy struct {
 
 // Contributions is registered and removed atomically under its owner's ID. Order within a stage is registration order, then slice order.
 type Contributions struct {
+	// SourceResolvers resolve external text for fenced code blocks.
+	SourceResolvers []SourceResolverModule
 	// ContentPreprocessors transform application Markdown before the normal render pipeline.
 	ContentPreprocessors []ContentPreprocessor
 	// ContentChanges react to committed canonical Markdown changes.

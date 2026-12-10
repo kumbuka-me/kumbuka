@@ -10,6 +10,8 @@ import (
 	"github.com/kumbuka-me/kumbuka/pkg/pluginusage"
 	pluginmarkdown "github.com/kumbuka-me/sdk/markdown"
 	"github.com/kumbuka-me/sdk/pluginpackage"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
 )
 
 type usageSet map[string]bool
@@ -115,6 +117,20 @@ func newUsageScanner(source string) usageScanner {
 			break
 		}
 		position = next
+	}
+	if strings.Contains(source, "source=") {
+		raw := []byte(source)
+		_ = ast.Walk(parser.New().Parse(raw), func(node ast.Node, entering bool) (ast.WalkStatus, error) {
+			block, ok := node.(*ast.CodeBlock)
+			if !entering || !ok {
+				return ast.WalkContinue, nil
+			}
+			language, _, matched, err := sourceBlockInfo(block, raw)
+			if matched && err == nil {
+				scanner.languages = append(scanner.languages, strings.ToLower(language))
+			}
+			return ast.WalkSkipChildren, nil
+		})
 	}
 	return scanner
 }
@@ -223,15 +239,15 @@ func substitutionUsage(line, prefix string) []string {
 			return values
 		}
 		body := line[start+len(opening):]
-		before, after, ok := strings.Cut(body, "}}")
-		if !ok {
+		close := strings.Index(body, "}}")
+		if close < 0 {
 			return values
 		}
-		value := strings.TrimSpace(before)
+		value := strings.TrimSpace(body[:close])
 		if value != "" && !strings.ContainsAny(value, "{}\r\n") {
 			values = append(values, value)
 		}
-		line = after
+		line = body[close+2:]
 	}
 }
 
@@ -285,6 +301,16 @@ func RequiredPluginIDs(sources []string, manifests []pluginpackage.Manifest) []s
 // manifestRequiredBySources reports whether any source requires a plugin declared by the manifest.
 func manifestRequiredBySources(scanners []usageScanner, manifest pluginpackage.Manifest) bool {
 	for _, module := range manifest.Modules {
+		if plugin.ModuleType(module.Type) == plugin.ModuleTypeSourceResolver {
+			for _, scanner := range scanners {
+				for _, ref := range SourceReferences(scanner.source) {
+					if strings.HasPrefix(ref, module.Scheme+":") {
+						return true
+					}
+				}
+			}
+			continue
+		}
 		if !staticRenderModule(plugin.ModuleType(module.Type)) {
 			continue
 		}
@@ -313,7 +339,7 @@ func manifestRequiredBySources(scanners []usageScanner, manifest pluginpackage.M
 // staticRenderModule returns static render metadata for a declarative plugin module.
 func staticRenderModule(moduleType plugin.ModuleType) bool {
 	switch moduleType {
-	case plugin.ModuleTypeMarkdownSyntax, plugin.ModuleTypeCodeHighlighter, plugin.ModuleTypeContentStyle, plugin.ModuleTypeRenderPolicy, plugin.ModuleTypeRendererExtension, plugin.ModuleTypeMacro, plugin.ModuleTypeContentSubstitution, plugin.ModuleTypeIconResource:
+	case plugin.ModuleTypeSourceResolver, plugin.ModuleTypeMarkdownSyntax, plugin.ModuleTypeCodeHighlighter, plugin.ModuleTypeContentStyle, plugin.ModuleTypeRenderPolicy, plugin.ModuleTypeRendererExtension, plugin.ModuleTypeMacro, plugin.ModuleTypeContentSubstitution, plugin.ModuleTypeIconResource:
 		return true
 	default:
 		return false

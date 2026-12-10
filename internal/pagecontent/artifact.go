@@ -16,7 +16,7 @@ func FromArtifact(render domain.PageRender) md.RenderedPage {
 
 // Artifact converts renderer output into a persistable artifact when it has no request-local contributions.
 func Artifact(rendered md.RenderedPage, fingerprint string) (domain.PageRender, bool) {
-	if len(rendered.Inspectors) != 0 || len(rendered.ExportFields) != 0 {
+	if rendered.HasExternalSources || len(rendered.Inspectors) != 0 || len(rendered.ExportFields) != 0 {
 		return domain.PageRender{}, false
 	}
 	contents := make([]domain.PageHeading, len(rendered.Contents))
