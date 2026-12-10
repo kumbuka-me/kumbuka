@@ -409,10 +409,7 @@ func largePageSectionCount(targetWords int) int {
 		return 0
 	}
 
-	sections := 1 + targetWords/50_000
-	if sections > 24 {
-		sections = 24
-	}
+	sections := min(1+targetWords/50_000, 24)
 	return sections
 }
 

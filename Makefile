@@ -42,6 +42,8 @@ include $(call dev-tools-module,help)
 
 ## Project-local tools
 
+GO_PACKAGES := ./cmd/... ./internal/... ./pkg/... ./plugins/... ./web/...
+
 GOLANGCI_LINT := bin/golangci-lint
 FAVICON_GENERATE := $(DEV_TOOLS_BIN)/favicon-generate
 SVG_TO_PNG := $(DEV_TOOLS_BIN)/svg-to-png
@@ -445,6 +447,14 @@ lint-go: web golangci-lint ## Run golangci-lint.
 .PHONY: lint-fix
 lint-fix: web golangci-lint ## Run golangci-lint and apply fixes.
 	$(GOLANGCI_LINT) run --fix
+
+.PHONY: modernize
+modernize: ## Preview Go modernization opportunities.
+	go fix -diff $(GO_PACKAGES)
+
+.PHONY: modernize-fix
+modernize-fix: ## Apply Go modernization fixes.
+	go fix $(GO_PACKAGES)
 
 ##@ Dependencies
 

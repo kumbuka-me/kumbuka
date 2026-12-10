@@ -185,8 +185,7 @@ func TestPluginUpdatesRunChecksImmediatelyAndOnInterval(t *testing.T) {
 		10*time.Millisecond,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 
 	go service.Run(ctx)
 

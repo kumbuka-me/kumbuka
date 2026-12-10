@@ -49,8 +49,8 @@ func (portableExportMediaStub) AttachmentContent(_ context.Context, id int64) (d
 		return domain.AttachmentData{}, domain.ErrNotFound
 	}
 	return domain.AttachmentData{
-		Attachment: domain.Attachment{ID: 7, Filename: "runbook.pdf", ContentType: "application/pdf"},
-		Data:       []byte("attachment"),
+		ID: 7, Filename: "runbook.pdf", ContentType: "application/pdf",
+		Data: []byte("attachment"),
 	}, nil
 }
 

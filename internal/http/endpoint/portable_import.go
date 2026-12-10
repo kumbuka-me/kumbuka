@@ -126,8 +126,7 @@ func readPortableArchiveUpload(header *multipart.FileHeader) ([]byte, error) {
 
 // writePortableArchiveImportProblem writes safe validation problems and logs unexpected restore failures.
 func writePortableArchiveImportProblem(logger *slog.Logger, w http.ResponseWriter, err error) {
-	var archiveValidation *portable.ValidationError
-	if errors.As(err, &archiveValidation) {
+	if archiveValidation, ok := errors.AsType[*portable.ValidationError](err); ok {
 		httpresponse.Problem(w,
 			http.StatusBadRequest,
 			"Import validation failed.",

@@ -286,12 +286,7 @@ func pluginSettingsIcon(item plugin.LoadedPlugin, icons pluginSettingsIconValida
 
 // pluginExposesSettings reports whether a plugin contributes administrator-managed configuration.
 func pluginExposesSettings(item plugin.LoadedPlugin) bool {
-	for _, module := range item.Manifest.Modules {
-		if isPluginAdminModule(module) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(item.Manifest.Modules, isPluginAdminModule)
 }
 
 // effectiveTypographySize resolves the user preference against the application default.

@@ -223,15 +223,15 @@ func substitutionUsage(line, prefix string) []string {
 			return values
 		}
 		body := line[start+len(opening):]
-		close := strings.Index(body, "}}")
-		if close < 0 {
+		before, after, ok := strings.Cut(body, "}}")
+		if !ok {
 			return values
 		}
-		value := strings.TrimSpace(body[:close])
+		value := strings.TrimSpace(before)
 		if value != "" && !strings.ContainsAny(value, "{}\r\n") {
 			values = append(values, value)
 		}
-		line = body[close+2:]
+		line = after
 	}
 }
 

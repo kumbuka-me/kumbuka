@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -216,8 +217,7 @@ func normalizeListConfigurationRow(field pluginpackage.ConfigurationField, colum
 	for _, column := range field.Columns {
 		normalized, err := normalizeConfigurationValue(column, row[column.ID])
 		if err != nil {
-			var fieldErr *ConfigurationFieldError
-			if errors.As(err, &fieldErr) {
+			if fieldErr, ok := errors.AsType[*ConfigurationFieldError](err); ok {
 				return nil, configurationFieldError(field, fmt.Sprintf("%s row %d: %s", field.Name, rowIndex+1, fieldErr.Message))
 			}
 			return nil, err
@@ -245,10 +245,8 @@ func validateSelectConfiguration(field pluginpackage.ConfigurationField, value s
 		return "", nil
 	}
 
-	for _, option := range field.Options {
-		if value == option {
-			return value, nil
-		}
+	if slices.Contains(field.Options, value) {
+		return value, nil
 	}
 
 	return "", configurationFieldError(field, field.Name+" has an unsupported value.")

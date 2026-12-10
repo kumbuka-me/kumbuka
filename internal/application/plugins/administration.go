@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"sync"
@@ -161,9 +162,7 @@ func (a *Admin) Available() (map[string]domain.PluginRelease, error) {
 	if a.catalog != nil {
 		remote, err := a.catalog.Available()
 		remoteErr = err
-		for id, release := range remote {
-			updates[id] = release
-		}
+		maps.Copy(updates, remote)
 	}
 	for _, item := range a.manager.Plugins() {
 		if !item.BuiltinUpdateAvailable || item.Builtin == nil {

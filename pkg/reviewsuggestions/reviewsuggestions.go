@@ -32,8 +32,8 @@ func Apply(markdown string, suggestions []domain.PageReviewComment) (string, err
 	}
 
 	lines := strings.Split(markdown, "\n")
-	for index := len(ordered) - 1; index >= 0; index-- {
-		suggestion := ordered[index]
+	for _, suggestion := range slices.Backward(ordered) {
+
 		start := suggestion.StartLine - 1
 		end := suggestion.EndLine
 		replacement := replacementLines(suggestion.Replacement)

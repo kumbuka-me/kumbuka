@@ -29,7 +29,7 @@ func (listSource) Popular(context.Context, int) ([]domain.Page, error) {
 	return []domain.Page{{Slug: "popular", Title: "Popular", ViewCount: 7}}, nil
 }
 func (listSource) RecentEdited(context.Context, int) ([]domain.RecentEdit, error) {
-	return []domain.RecentEdit{{Page: domain.Page{Slug: "edited", Title: "Edited"}, RevisionMessage: "Clarify"}}, nil
+	return []domain.RecentEdit{{Slug: "edited", Title: "Edited", RevisionMessage: "Clarify"}}, nil
 }
 
 // draftSource provides test state for draft source behavior.
@@ -51,7 +51,7 @@ func TestPageListCapabilitiesExposeImplementedLists(t *testing.T) {
 
 	value, err = capabilities["pages.recent-edits"](context.Background(), json.RawMessage(`{"Limit":6}`))
 	require.NoError(t, err)
-	assert.Equal(t, []sdk.RecentEdit{{Page: sdk.Page{Slug: "edited", Title: "Edited"}, RevisionMessage: "Clarify"}}, value)
+	assert.Equal(t, []sdk.RecentEdit{{Slug: "edited", Title: "Edited", RevisionMessage: "Clarify"}}, value)
 
 	for _, input := range []string{`{"Limit":0}`, `{"Limit":101}`, `{}`} {
 		_, err = capabilities["pages.recent"](context.Background(), json.RawMessage(input))

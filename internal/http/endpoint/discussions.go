@@ -151,7 +151,7 @@ func pageCommentReturnTarget(value string) string {
 
 // isCanonicalPageReturnTarget validates a stable-ID page URL submitted by a discussion form.
 func isCanonicalPageReturnTarget(target string) bool {
-	path := strings.SplitN(target, "?", 2)[0]
+	path, _, _ := strings.Cut(target, "?")
 	path = strings.SplitN(path, "#", 2)[0]
 	remainder, ok := strings.CutPrefix(path, "/p/")
 	if !ok {

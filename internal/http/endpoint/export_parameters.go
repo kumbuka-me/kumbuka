@@ -185,8 +185,7 @@ func writeRenderedExportProblem(logger *slog.Logger, w http.ResponseWriter, err 
 	if tryWriteValidationProblem(w, err, "Export validation failed.") {
 		return
 	}
-	var parameterError *plugin.ParameterError
-	if errors.As(err, &parameterError) {
+	if parameterError, ok := errors.AsType[*plugin.ParameterError](err); ok {
 		httpresponse.Problem(w, http.StatusUnprocessableEntity, "Export validation failed.", httpresponse.NewFieldProblem("parameters", parameterError.Error()))
 		return
 	}

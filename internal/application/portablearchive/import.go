@@ -4,6 +4,7 @@ package portablearchive
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/url"
 	"path"
 	"path/filepath"
@@ -234,8 +235,6 @@ func cloneProperties(properties map[string]string) map[string]string {
 		return map[string]string{}
 	}
 	clone := make(map[string]string, len(properties))
-	for key, value := range properties {
-		clone[key] = value
-	}
+	maps.Copy(clone, properties)
 	return clone
 }

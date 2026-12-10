@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/aymerick/douceur/css"
@@ -412,7 +413,7 @@ func safeClassSelector(selector string) bool {
 		return false
 	}
 
-	for _, className := range strings.Split(selector[1:], ".") {
+	for className := range strings.SplitSeq(selector[1:], ".") {
 		if !safeClassName(className) {
 			return false
 		}
@@ -465,13 +466,7 @@ func exactCSSValues(allowed ...string) func(string) bool {
 
 // oneOf reports whether value is one exact member of the allowlist.
 func oneOf(value string, allowed ...string) bool {
-	for _, candidate := range allowed {
-		if value == candidate {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(allowed, value)
 }
 
 // safeContentLength reports whether a CSS declaration value stays within the configured bound.
@@ -490,8 +485,8 @@ func safeContentLength(value string) bool {
 // splitContentLength removes one allowed CSS length unit.
 func splitContentLength(value string) (string, bool) {
 	for _, unit := range []string{"rem", "em", "px", "%"} {
-		if strings.HasSuffix(value, unit) {
-			number := strings.TrimSuffix(value, unit)
+		if before, ok := strings.CutSuffix(value, unit); ok {
+			number := before
 			return number, number != ""
 		}
 	}

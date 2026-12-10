@@ -96,8 +96,7 @@ func createPortableExportArchive(
 
 // writePortableExportProblem translates expected portable resource failures into HTTP problems.
 func writePortableExportProblem(logger *slog.Logger, w http.ResponseWriter, err error) {
-	var resourceError *portablearchive.ResourceError
-	if errors.As(err, &resourceError) {
+	if resourceError, ok := errors.AsType[*portablearchive.ResourceError](err); ok {
 		if errors.Is(err, domain.ErrNotFound) {
 			message := "An image referenced by this export was not found."
 			if resourceError.Kind == "attachments" {

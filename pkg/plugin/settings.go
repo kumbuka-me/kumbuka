@@ -334,9 +334,7 @@ func settingGroupDefaults(module pluginpackage.Module, stored map[string]string,
 		values[field.ID] = field.Default
 	}
 	if found {
-		for key, value := range stored {
-			values[key] = value
-		}
+		maps.Copy(values, stored)
 	}
 	return values
 }

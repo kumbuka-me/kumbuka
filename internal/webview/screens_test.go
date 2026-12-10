@@ -18,10 +18,10 @@ func TestEditorToolbarRendersResolvedDirectActionsAndSubmenus(t *testing.T) {
 	require.NoError(t, err)
 	strike := plugin.EditorInsertContribution{PluginID: "io.example.strike", ModuleID: "strike", Name: "Strikethrough", Description: "Wrap selected text in strikethrough markers.", Markdown: "~~", Suffix: "~~", Mode: "wrap"}
 	callouts := []plugin.EditorInsertContribution{{PluginID: "io.example.callouts", ModuleID: "note", Name: "Note", Markdown: "!!! note", Mode: "insert"}, {PluginID: "io.example.callouts", ModuleID: "danger", Name: "Danger", Markdown: "!!! danger", Mode: "insert"}}
-	model := EditView{Layout: Layout{Title: "Edit", User: domain.User{ID: 1, Role: "admin"}, Preferences: domain.DefaultUserPreferences(), EditorToolbar: []plugin.ToolbarGroup{
+	model := EditView{Title: "Edit", User: domain.User{ID: 1, Role: "admin"}, Preferences: domain.DefaultUserPreferences(), EditorToolbar: []plugin.ToolbarGroup{
 		{ID: "text", Label: "Text formatting", Contributions: []plugin.ToolbarContribution{{ID: "io.example.strike:strike", Name: "Strikethrough", Icon: "braces-lucide", Action: &strike}}},
 		{ID: "insert", Label: "Insert", Contributions: []plugin.ToolbarContribution{{ID: "io.example.callouts:callouts", Name: "Callouts", Icon: "braces-lucide", Children: callouts}}},
-	}}, Page: &domain.Page{Slug: "docs/start", Title: "Start"}}
+	}, Page: &domain.Page{Slug: "docs/start", Title: "Start"}}
 	response := httptest.NewRecorder()
 	views.Render(response, "edit", model)
 	require.Equal(t, 200, response.Code, response.Body.String())
@@ -46,7 +46,7 @@ func TestPluginSettingsRendersStructuredListRows(t *testing.T) {
 		},
 	}}}
 	model := AdminPluginSettingsView{
-		Layout: Layout{Title: "Tasks settings", User: domain.User{ID: 1, Role: "admin"}, Preferences: domain.DefaultUserPreferences()},
+		Title: "Tasks settings", User: domain.User{ID: 1, Role: "admin"}, Preferences: domain.DefaultUserPreferences(),
 		PluginSettings: &plugin.LoadedPlugin{Manifest: pluginpackage.Manifest{
 			ID: "me.kumbuka.tasks", Name: "Tasks", Modules: []pluginpackage.Module{module},
 		}},

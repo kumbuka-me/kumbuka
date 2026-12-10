@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 
 	"github.com/kumbuka-me/kumbuka/pkg/domain"
 	"github.com/kumbuka-me/kumbuka/pkg/plugin"
@@ -141,9 +142,7 @@ func DraftCapabilities(source DraftSource) map[string]plugin.Capability {
 func MergeCapabilities(sets ...map[string]plugin.Capability) map[string]plugin.Capability {
 	result := make(map[string]plugin.Capability)
 	for _, set := range sets {
-		for name, capability := range set {
-			result[name] = capability
-		}
+		maps.Copy(result, set)
 	}
 	return result
 }

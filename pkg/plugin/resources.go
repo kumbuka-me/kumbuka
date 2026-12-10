@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -224,9 +225,7 @@ func decodeResourceRecord(pluginID string, module pluginpackage.Module, data []b
 // cloneResourceValues returns an independent copy of one resource value map.
 func cloneResourceValues(values map[string]string) map[string]string {
 	cloned := make(map[string]string, len(values))
-	for key, value := range values {
-		cloned[key] = value
-	}
+	maps.Copy(cloned, values)
 	return cloned
 }
 

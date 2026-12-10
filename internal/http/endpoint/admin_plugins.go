@@ -201,8 +201,7 @@ func (a *AdminPlugins) Install(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := a.manager.Install(r.Context(), upload.archive, upload.approvals...)
 	if err != nil {
-		var approval *appplugins.PermissionApprovalRequiredError
-		if errors.As(err, &approval) {
+		if approval, ok := errors.AsType[*appplugins.PermissionApprovalRequiredError](err); ok {
 			a.renderPermissionApproval(w, r, approval.PluginID, approval)
 			return
 		}
@@ -233,8 +232,7 @@ func (a *AdminPlugins) Action(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, errPluginActionHandled) {
 			return
 		}
-		var approval *appplugins.PermissionApprovalRequiredError
-		if errors.As(err, &approval) {
+		if approval, ok := errors.AsType[*appplugins.PermissionApprovalRequiredError](err); ok {
 			a.renderPermissionApproval(w, r, id, approval)
 			return
 		}
@@ -287,8 +285,7 @@ func (a *AdminPlugins) handleBulkUpdate(w http.ResponseWriter, r *http.Request) 
 	approvalCount := 0
 	failureCount := 0
 	for _, failure := range result.Failed {
-		var approval *appplugins.PermissionApprovalRequiredError
-		if errors.As(failure.Err, &approval) {
+		if approval, ok := errors.AsType[*appplugins.PermissionApprovalRequiredError](failure.Err); ok {
 			approvals[failure.PluginID] = pluginPermissionApprovalView(approval)
 			approvalCount++
 			continue

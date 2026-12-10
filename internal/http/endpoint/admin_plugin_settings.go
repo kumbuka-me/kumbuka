@@ -3,6 +3,7 @@ package endpoint
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	httpprefix "github.com/containeroo/httpkit/prefix"
@@ -311,12 +312,7 @@ func loadedPlugin(manager *plugin.Manager, pluginID string) (plugin.LoadedPlugin
 
 // pluginHasAdminSettings reports whether a plugin exposes settings, structured resources, or administrator actions.
 func pluginHasAdminSettings(item plugin.LoadedPlugin) bool {
-	for _, module := range item.Manifest.Modules {
-		if isPluginAdminModule(module) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(item.Manifest.Modules, isPluginAdminModule)
 }
 
 // isPluginAdminModule reports whether a plugin module contributes administrator-managed functionality.

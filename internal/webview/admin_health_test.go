@@ -33,13 +33,11 @@ func TestAdminHealthUsesCanonicalLinksAndScrollsAfterFifteenPages(t *testing.T) 
 			}
 
 			view := AdminHealthView{
-				Layout: Layout{
-					Title:        "Documentation health",
-					RoutePrefix:  "/kumbuka",
-					AdminSection: "health",
-					User:         domain.User{ID: 1, Role: "admin"},
-					Preferences:  domain.DefaultUserPreferences(),
-				},
+				Title:        "Documentation health",
+				RoutePrefix:  "/kumbuka",
+				AdminSection: "health",
+				User:         domain.User{ID: 1, Role: "admin"},
+				Preferences:  domain.DefaultUserPreferences(),
 				DocumentationHealth: domain.DocumentationHealth{
 					BrokenLinks:   []domain.BrokenWikiLink{{SourceSlug: "docs/source", SourceTitle: "Source", TargetSlug: "missing"}},
 					OrphanPages:   pages,

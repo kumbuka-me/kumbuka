@@ -46,9 +46,9 @@ func TestDeploymentPrefix(t *testing.T) {
 			views, err := webview.New(web.Assets, logger, "test", "test", nil, webview.RuntimeInfo{RoutePrefix: prefix})
 			require.NoError(t, err)
 			config := Config{
-				InfrastructureConfig: InfrastructureConfig{RoutePrefix: prefix, Assets: web.Assets, Views: views, Renderer: markdown.NewWithRegistry(nil), Logger: logger, MetricsEnabled: true, Metrics: prefixMetrics{}},
-				AuthenticationConfig: AuthenticationConfig{BrowserAuth: auth.BrowserAuth{Authenticator: prefixAuthenticator{}, Login: http.NotFoundHandler()}, BearerAuth: prefixAuthenticator{}},
-				AdministrationConfig: AdministrationConfig{System: appsystem.NewSystem(prefixSystemRepository{}, slog.Default(), appsystem.NewSetupState(false))},
+				RoutePrefix: prefix, Assets: web.Assets, Views: views, Renderer: markdown.NewWithRegistry(nil), Logger: logger, MetricsEnabled: true, Metrics: prefixMetrics{},
+				BrowserAuth: auth.BrowserAuth{Authenticator: prefixAuthenticator{}, Login: http.NotFoundHandler()}, BearerAuth: prefixAuthenticator{},
+				System: appsystem.NewSystem(prefixSystemRepository{}, slog.Default(), appsystem.NewSetupState(false)),
 			}
 			handlers := New(config)
 

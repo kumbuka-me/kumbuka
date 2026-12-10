@@ -53,8 +53,7 @@ func TestConcurrentPluginSeedsPreserveOneCompleteWinner(t *testing.T) {
 	results := make(chan error, count)
 	var workers sync.WaitGroup
 	for i := range count {
-		workers.Add(1)
-		go func() { defer workers.Done(); <-gate; results <- database.SeedPlugin(ctx, records[i], archives[i]) }()
+		workers.Go(func() { ; <-gate; results <- database.SeedPlugin(ctx, records[i], archives[i]) })
 	}
 	close(gate)
 	workers.Wait()

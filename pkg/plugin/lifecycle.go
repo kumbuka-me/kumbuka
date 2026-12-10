@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/kumbuka-me/sdk/pluginpackage"
@@ -119,9 +120,7 @@ func (m *Manager) prepare(ctx context.Context, pkg *pluginpackage.Package, enabl
 func (m *Manager) publish(ctx context.Context, id string, item managedPlugin, archive []byte) error {
 	previous := m.loaded[id]
 	catalog := make(map[string]managedPlugin, len(m.loaded)+1)
-	for key, value := range m.loaded {
-		catalog[key] = value
-	}
+	maps.Copy(catalog, m.loaded)
 	catalog[id] = item
 	order, graphErr := dependencyOrder(catalog)
 	if graphErr != nil {

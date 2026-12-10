@@ -42,7 +42,7 @@ func TestManagementHeapProfileLocalAccess(t *testing.T) {
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, "/debug/pprof/heap", nil)
 		request.RemoteAddr = "127.0.0.1:12345"
-		newManagement(Config{InfrastructureConfig: InfrastructureConfig{EnableHeapProfiling: true}}).ServeHTTP(response, request)
+		newManagement(Config{EnableHeapProfiling: true}).ServeHTTP(response, request)
 		require.Equal(t, http.StatusOK, response.Code)
 		assert.Equal(t, "no-store", response.Header().Get("Cache-Control"))
 		assert.NotEmpty(t, response.Body.Bytes())
@@ -53,7 +53,7 @@ func TestManagementHeapProfileLocalAccess(t *testing.T) {
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, "/debug/pprof/heap", nil)
 		request.RemoteAddr = "[::1]:12345"
-		newManagement(Config{InfrastructureConfig: InfrastructureConfig{EnableHeapProfiling: true}}).ServeHTTP(response, request)
+		newManagement(Config{EnableHeapProfiling: true}).ServeHTTP(response, request)
 		require.Equal(t, http.StatusOK, response.Code)
 		assert.Equal(t, "no-store", response.Header().Get("Cache-Control"))
 		assert.NotEmpty(t, response.Body.Bytes())
@@ -64,7 +64,7 @@ func TestManagementHeapProfileLocalAccess(t *testing.T) {
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, "/debug/pprof/heap", nil)
 		request.RemoteAddr = "127.0.0.1:12345"
-		newManagement(Config{InfrastructureConfig: InfrastructureConfig{EnableHeapProfiling: true, MetricsEnabled: false}}).ServeHTTP(response, request)
+		newManagement(Config{EnableHeapProfiling: true, MetricsEnabled: false}).ServeHTTP(response, request)
 		assert.Equal(t, http.StatusOK, response.Code)
 	})
 }
@@ -75,7 +75,7 @@ func TestManagementHeapProfileRejectsRemoteAccess(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/debug/pprof/heap", nil)
 	request.RemoteAddr = "192.0.2.1:12345"
 	request.Header.Set("X-Forwarded-For", "127.0.0.1")
-	newManagement(Config{InfrastructureConfig: InfrastructureConfig{EnableHeapProfiling: true}}).ServeHTTP(response, request)
+	newManagement(Config{EnableHeapProfiling: true}).ServeHTTP(response, request)
 	assert.Equal(t, http.StatusForbidden, response.Code)
 }
 
@@ -84,13 +84,13 @@ func TestManagementHeapProfileRejectsMissingRemoteAddress(t *testing.T) {
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/debug/pprof/heap", nil)
 	request.RemoteAddr = ""
-	newManagement(Config{InfrastructureConfig: InfrastructureConfig{EnableHeapProfiling: true}}).ServeHTTP(response, request)
+	newManagement(Config{EnableHeapProfiling: true}).ServeHTTP(response, request)
 	assert.Equal(t, http.StatusForbidden, response.Code)
 }
 
 func TestManagementOnlyExposesHeapProfile(t *testing.T) {
 	t.Parallel()
-	config := Config{InfrastructureConfig: InfrastructureConfig{EnableHeapProfiling: true}}
+	config := Config{EnableHeapProfiling: true}
 	for _, path := range []string{"/debug/pprof/", "/debug/pprof/goroutine", "/debug/pprof/profile"} {
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, path, nil)

@@ -1,5 +1,7 @@
 package plugin
 
+import "maps"
+
 // cloneEditorWidget copies mutable contract fields before they leave the manager.
 func cloneEditorWidget(widget EditorWidgetContribution) EditorWidgetContribution {
 	clone := widget
@@ -82,8 +84,6 @@ func cloneStringMap(source map[string]string) map[string]string {
 		return nil
 	}
 	clone := make(map[string]string, len(source))
-	for key, value := range source {
-		clone[key] = value
-	}
+	maps.Copy(clone, source)
 	return clone
 }

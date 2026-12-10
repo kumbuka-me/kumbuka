@@ -57,7 +57,7 @@ func TestSetupRoutesRegisteredOnlyWhenRequired(t *testing.T) {
 				appsystem.NewSetupState(test.required),
 			)
 			mux := http.NewServeMux()
-			registerSetupRoutes(mux, Config{AdministrationConfig: AdministrationConfig{System: system}})
+			registerSetupRoutes(mux, Config{System: system})
 
 			_, pattern := mux.Handler(httptest.NewRequest(http.MethodGet, "/setup", nil))
 			if pattern != test.want {

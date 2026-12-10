@@ -37,8 +37,7 @@ func TestRequireEditBlankPathSkipsPolicy(t *testing.T) {
 }
 func TestRequireViewPassesRequestToPolicy(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	actor := domain.User{ID: 42, Role: "viewer"}
 	calls := 0
 	policy := requiredPolicyStub{view: func(got context.Context, user domain.User, path string) (bool, error) {
@@ -53,8 +52,7 @@ func TestRequireViewPassesRequestToPolicy(t *testing.T) {
 }
 func TestRequireEditPassesRequestToPolicy(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	actor := domain.User{ID: 42, Role: "editor"}
 	calls := 0
 	policy := requiredPolicyStub{edit: func(got context.Context, user domain.User, path string) (bool, error) {

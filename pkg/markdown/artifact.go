@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -143,12 +144,7 @@ func manifestHasSelectedDynamicModule(item plugin.LoadedPlugin, selected map[str
 
 // hasDynamicReadPermission reports whether a plugin manifest grants a dynamic read capability.
 func hasDynamicReadPermission(permissions []string) bool {
-	for _, permission := range permissions {
-		if dynamicReadPermission(permission) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(permissions, dynamicReadPermission)
 }
 
 // dynamicReadPermission reports whether a permission can make rendered output depend on mutable request-time data.

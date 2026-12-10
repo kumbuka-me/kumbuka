@@ -397,7 +397,7 @@ func TestAdminConfigurationShowsManagedDeploymentConfiguration(t *testing.T) {
 		},
 	}
 	views := testHandlerViews(t, runtime)
-	data := webview.AdminConfigurationView{Layout: webview.Layout{Runtime: runtime}}
+	data := webview.AdminConfigurationView{Runtime: runtime}
 	html, err := views.RenderHTML("admin_configuration", "content", data)
 
 	require.NoError(t, err)
@@ -420,7 +420,7 @@ func TestAdminConfigurationShowsPerformanceDiagnosticsControls(t *testing.T) {
 
 	runtime := webview.RuntimeInfo{PerformanceDiagnostics: true}
 	views := testHandlerViews(t, runtime)
-	data := webview.AdminConfigurationView{Layout: webview.Layout{Runtime: runtime}}
+	data := webview.AdminConfigurationView{Runtime: runtime}
 
 	html, err := views.RenderHTML("admin_configuration", "content", data)
 	require.NoError(t, err)
@@ -442,7 +442,7 @@ func TestAdminConfigurationDisablesBrowserPerformanceWithoutDeploymentGate(t *te
 
 	runtime := webview.RuntimeInfo{}
 	views := testHandlerViews(t, runtime)
-	data := webview.AdminConfigurationView{Layout: webview.Layout{Runtime: runtime}}
+	data := webview.AdminConfigurationView{Runtime: runtime}
 
 	html, err := views.RenderHTML("admin_configuration", "content", data)
 	require.NoError(t, err)

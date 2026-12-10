@@ -26,7 +26,7 @@ func RevisionHistory(catalogUseCases visiblePageRevisionService, views *webview.
 		views.RenderFragment(w, "page", "revision-list", webview.RevisionsView{
 			Revisions:    revision.AnalyzeAll(revisions),
 			RevisionSlug: r.PathValue("slug"),
-			Layout:       webview.Layout{CanEdit: user.CanEditContent()},
+			CanEdit:      user.CanEditContent(),
 		})
 	}
 }
