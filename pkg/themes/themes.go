@@ -32,6 +32,7 @@ const (
 
 // Theme defines one file-backed theme available to the Kumbuka interface.
 type Theme struct {
+	// Title is the name of the theme.
 	Title string `json:"title" yaml:"-"`
 	// ColorScheme controls browser-native light or dark rendering.
 	ColorScheme ColorScheme `json:"color_scheme" yaml:"color_scheme"`
