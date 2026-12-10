@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/aymerick/douceur v0.2.0
-	github.com/containeroo/appkit v0.13.0
+	github.com/containeroo/appkit v0.14.0
 	github.com/containeroo/httpkit v0.3.0
 	github.com/containeroo/notifykit v0.14.1
 	github.com/containeroo/tinyflags v0.15.0
