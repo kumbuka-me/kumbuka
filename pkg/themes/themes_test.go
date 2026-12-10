@@ -179,8 +179,12 @@ func TestLoadRejectsLegacyTOMLThemeFiles(t *testing.T) {
 // TestLoadRejectsMultipleYAMLDocuments ensures one file defines one theme.
 func TestLoadRejectsMultipleYAMLDocuments(t *testing.T) {
 	t.Parallel()
-	_, err := Load(fstest.MapFS{"Broken.yaml": &fstest.MapFile{Data: []byte(testTheme + "---\n" + testTheme)}}, "")
-	require.ErrorContains(t, err, "multiple YAML documents")
+	_, err := Load(fstest.MapFS{"Valid.yaml": &fstest.MapFile{Data: []byte(testTheme)}}, "")
+	require.NoError(t, err)
+
+	_, err = Load(fstest.MapFS{"Broken.yaml": &fstest.MapFile{Data: []byte(testTheme + "---\n" + testTheme)}}, "")
+	// Assert the loader's context rather than the YAML library's error wording.
+	require.ErrorContains(t, err, "parse theme Broken.yaml")
 }
 
 // TestLoadRejectsUnknownColors rejects unrecognized semantic theme colors.
