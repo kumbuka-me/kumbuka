@@ -7,7 +7,7 @@ require (
 	github.com/containeroo/appkit v0.14.0
 	github.com/containeroo/httpkit v0.3.0
 	github.com/containeroo/notifykit v0.14.1
-	github.com/containeroo/tinyflags v0.15.0
+	github.com/containeroo/tinyflags v0.16.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-jose/go-jose/v4 v4.1.9
 	github.com/go-quickjs/go-quickjs v0.46.0
