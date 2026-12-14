@@ -19,10 +19,10 @@ github.com/coreos/go-oidc/v3 v3.22.0/go.mod h1:hXahH/nlbP1Mi2E5FvVsIQVa6ZM2UlLSD
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/go-jose/go-jose/v4 v4.1.9 h1:pKfeQkig1NmgK4hJrZYXLEYURXfoJB61Larw0uIW4gY=
 github.com/go-jose/go-jose/v4 v4.1.9/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
-github.com/go-quickjs/go-intl v0.10.0 h1:OLwgvXrFlnQ1UciZ0HntwGqRnXsiy6V7bQaJRsYbQNs=
-github.com/go-quickjs/go-intl v0.10.0/go.mod h1:3dJ/XoS55N7VOH0TiZ4u8JefMTlS4XIzQl1ZyV51Kjc=
-github.com/go-quickjs/go-quickjs v0.47.0 h1:/frTCiXdidtQrqPJ9VR/xAPFEwHyMhtg7YVzpEhwarY=
-github.com/go-quickjs/go-quickjs v0.47.0/go.mod h1:QIfZo6wFlAZB/ogeoFqDQrpa8s9RKbQ+GW9UP6G2Z3s=
+github.com/go-quickjs/go-intl v0.11.0 h1:hp5nZFeAC9P7J0cfYZTGxrYcj1jq80N/vAdfVTUFuf0=
+github.com/go-quickjs/go-intl v0.11.0/go.mod h1:pvD6WrMrfeqNV58e+GuQN8ss9k8NZvHJ9YVkAQeuSHw=
+github.com/go-quickjs/go-quickjs v0.48.0 h1:/YQiP+1SbEjQ49ZVtyLr+Ak9dFWQ8Sr9LqvpP28eWTA=
+github.com/go-quickjs/go-quickjs v0.48.0/go.mod h1:p6lsSiR1wt+gI4tsikVU4coMCOVRFMH1v9v2xbVqHqs=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/gorilla/css v1.0.1 h1:ntNaBIghp6JmvWnxbZKANoLyuXTPZ4cAMlo6RyhlbO8=
@@ -37,8 +37,8 @@ github.com/jackc/puddle/v2 v2.2.3 h1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao
 github.com/jackc/puddle/v2 v2.2.3/go.mod h1:vriiEXHvEE654aYKXXjOvZM39qJ0q+azkZFrfEOc3H4=
 github.com/kaugesaar/lucide-go v0.48.0 h1:9ifrHwq5eYmlH7NasanFCf+su9jZ0aIYG5vq6sFsDdw=
 github.com/kaugesaar/lucide-go v0.48.0/go.mod h1:XewB1pV8an9xmQ3+x7riCwjCtCrwfeUTaI3fiBhfjbY=
-github.com/klauspost/compress v1.20.1 h1:T7kKElXUMXrUJ2E9QhQhxFtcK5rPyLdsGZvdbLMPdiQ=
-github.com/klauspost/compress v1.20.1/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
+github.com/klauspost/compress v1.20.5 h1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=
+github.com/klauspost/compress v1.20.5/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
 github.com/kumbuka-me/sdk v0.34.0 h1:IZj+AZXhlf2UDr5dWL3Nc57GFbjX1Anri92cn78Rq9o=
 github.com/kumbuka-me/sdk v0.34.0/go.mod h1:C6vsLi2LhFGW/2qT1GiKBQid3MFyTb5kAB8dtopQXaE=
 github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0SNc=
