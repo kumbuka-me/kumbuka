@@ -248,13 +248,15 @@ func (p *renderPipeline) extensions(ctx plugin.Context, page pageRenderPlan, inc
 	if includeAll {
 		highlighter = p.plan.CodeHighlighter
 	}
+	extension := codeHighlighterExtension{}
 	if highlighter != nil {
-		result = append(result, plugin.MarkdownComponents{HTMLRenderer: codeHighlighterExtension{
+		extension = codeHighlighterExtension{
 			owner:   highlighter.Selector.PluginID,
 			module:  highlighter.Module,
 			context: ctx,
-		}})
+		}
 	}
+	result = append(result, plugin.MarkdownComponents{HTMLRenderer: extension})
 	return result, nil
 }
 

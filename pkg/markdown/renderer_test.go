@@ -622,3 +622,18 @@ func TestUserMentionsStayLiteralInCodeAndEmailAddresses(t *testing.T) {
 	assert.Contains(t, got, `admin@example.com`)
 	assert.Contains(t, got, `<code>echo @admin</code>`)
 }
+
+// TestFenceCopyOption verifies opt-outs survive rendering and sanitization.
+func TestFenceCopyOption(t *testing.T) {
+	t.Parallel()
+	source := "```copy=false\nplain\n```\n\n```go copy=false\npackage main\n```\n\n```text\ncopy=false\n```"
+	plain, err := NewWithRegistry(nil).Render(source)
+	require.NoError(t, err)
+	assert.Equal(t, 2, strings.Count(plain, `<pre data-kumbuka-copy="false">`))
+	assert.NotContains(t, plain, "language-copy=false")
+	highlighted, err := testRenderer(t, "syntax-highlighting").Render(source)
+	require.NoError(t, err)
+	assert.Contains(t, highlighted, `data-kumbuka-copy="false"`)
+	assert.Contains(t, highlighted, `class="chroma"`)
+	assert.Equal(t, 2, strings.Count(highlighted, `data-kumbuka-copy="false"`))
+}

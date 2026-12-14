@@ -2,6 +2,7 @@ package markdown
 
 import (
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/kumbuka-me/kumbuka/pkg/plugin"
@@ -44,11 +45,11 @@ func (r codeHighlighterRenderer) render(
 	}
 
 	block := node.(*ast.CodeBlock)
-	if block.CodeBlockKind != ast.CodeBlockKindFenced {
+	if block.CodeBlockKind != ast.CodeBlockKindFenced || r.module.Highlighter == nil {
 		return renderPlainCodeBlock(writer, source, block, renderContext)
 	}
 
-	language, _ := block.Language(source)
+	language, marker := codeFenceOptions(block, source)
 	code := codeBlockSource(block, source)
 
 	result, err := plugin.Guard(r.owner, func() (plugin.CodeHighlightResult, error) {
@@ -62,7 +63,7 @@ func (r codeHighlighterRenderer) render(
 	}
 
 	w := writer.(util.BufWriter)
-	if _, err := w.WriteString(`<div data-kumbuka-plugin="` + r.owner + `" data-kumbuka-module="` + r.module.ID + `" data-kumbuka-code-block>`); err != nil {
+	if _, err := w.WriteString(`<div data-kumbuka-plugin="` + r.owner + `" data-kumbuka-module="` + r.module.ID + `" data-kumbuka-code-block` + marker + ">"); err != nil {
 		return ast.WalkStop, err
 	}
 	if _, err := w.WriteString(result.HTML); err != nil {
@@ -73,6 +74,22 @@ func (r codeHighlighterRenderer) render(
 	}
 
 	return ast.WalkSkipChildren, nil
+}
+
+// codeFenceOptions reads the optional language and the standalone copy=false fence option.
+func codeFenceOptions(block *ast.CodeBlock, source []byte) (string, string) {
+	fields := strings.Fields(block.Info.Value(source))
+	if len(fields) == 0 {
+		return "", ""
+	}
+	language := fields[0]
+	if language == "copy=false" {
+		language = ""
+	}
+	if slices.Contains(fields, "copy=false") {
+		return language, ` data-kumbuka-copy="false"`
+	}
+	return language, ""
 }
 
 // codeBlockSource returns the literal source covered by a code block's value.
@@ -92,10 +109,11 @@ func renderPlainCodeBlock(
 	w := writer.(util.BufWriter)
 	textWriter := goldhtml.ContextTextWriter(renderContext)
 
-	if _, err := w.WriteString("<pre><code"); err != nil {
+	language, marker := codeFenceOptions(block, source)
+	if _, err := w.WriteString("<pre" + marker + "><code"); err != nil {
 		return ast.WalkStop, err
 	}
-	if language, ok := block.Language(source); ok {
+	if language != "" {
 		if _, err := w.WriteString(` class="language-`); err != nil {
 			return ast.WalkStop, err
 		}

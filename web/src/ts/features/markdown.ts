@@ -83,6 +83,7 @@ function setupCodeCopyButtons(root: MarkdownRoot = document): void {
     const pluginContainer = pre.closest<HTMLElement>("[data-kumbuka-plugin]");
     if (
       !code ||
+      pre.closest('[data-kumbuka-copy="false"]') ||
       (pluginContainer &&
         !pluginContainer.hasAttribute("data-kumbuka-code-block")) ||
       pre.parentElement?.classList.contains("code-block")

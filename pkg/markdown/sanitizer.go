@@ -47,6 +47,7 @@ func newSanitizer() *bluemonday.Policy {
 	policy.AllowAttrs("data-kumbuka-download").Matching(regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.(yaml|yml|json|txt)$`)).OnElements("button")
 	policy.AllowAttrs("hidden").OnElements("button")
 	policy.AllowAttrs("data-kumbuka-mention").OnElements("span")
+	policy.AllowAttrs("data-kumbuka-copy").Matching(regexp.MustCompile("^false$")).OnElements("pre", "div")
 	policy.AllowAttrs("data-kumbuka-code-block").OnElements("div")
 	policy.AllowAttrs("data-kumbuka-deferred-plugin", "data-kumbuka-deferred-module").Matching(regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,127}$`)).OnElements("div")
 	policy.AllowAttrs("data-kumbuka-deferred-index").Matching(regexp.MustCompile(`^[0-9]{1,6}$`)).OnElements("div")
