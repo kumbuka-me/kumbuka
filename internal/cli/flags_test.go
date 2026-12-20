@@ -25,7 +25,7 @@ func TestParse(t *testing.T) {
 		cfg, err := parseTestConfig(nil)
 
 		require.NoError(t, err)
-		assert.Equal(t, "postgres://example/kumbuka", cfg.Database.URL)
+		assert.Equal(t, "postgres://example/kumbuka", cfg.Database.URL.Reveal())
 		assert.Equal(t, appkitauth.ModeProxy, cfg.AuthenticationModeOverride())
 	})
 
@@ -630,12 +630,12 @@ func TestOIDCFlags(t *testing.T) {
 		assert.Equal(
 			t,
 			"0123456789abcdef0123456789abcdef",
-			cfg.OIDC.SessionSecret,
+			cfg.OIDC.SessionSecret.Reveal(),
 		)
 		assert.Equal(
 			t,
 			"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-			cfg.Authentication.EncryptionKey,
+			cfg.Authentication.EncryptionKey.Reveal(),
 		)
 	})
 
@@ -649,11 +649,11 @@ func TestOIDCFlags(t *testing.T) {
 		})
 
 		require.NoError(t, err)
-		assert.Equal(t, "client-secret", cfg.OIDC.ClientSecret)
+		assert.Equal(t, "client-secret", cfg.OIDC.ClientSecret.Reveal())
 		assert.Equal(
 			t,
 			"0123456789abcdef0123456789abcdef",
-			cfg.OIDC.SessionSecret,
+			cfg.OIDC.SessionSecret.Reveal(),
 		)
 	})
 
