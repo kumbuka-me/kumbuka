@@ -42,14 +42,14 @@ func NewInfrastructure(
 		return nil, fmt.Errorf("load themes: %w", err)
 	}
 
-	secretCipher, err := appkitsecrets.New(cfg.Authentication.EncryptionKey)
+	secretCipher, err := appkitsecrets.New(cfg.Authentication.EncryptionKey.Reveal())
 	if err != nil {
 		return nil, fmt.Errorf("configure application encryption: %w", err)
 	}
 
 	database, err := postgres.Open(
 		ctx,
-		cfg.Database.URL,
+		cfg.Database.URL.Reveal(),
 		logger.With("component", "postgres"),
 		postgres.WithMaxConns(cfg.Database.MaxConns),
 		postgres.WithMinIdleConns(cfg.Database.MinIdleConns),

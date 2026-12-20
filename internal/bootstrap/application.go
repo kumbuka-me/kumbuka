@@ -382,9 +382,9 @@ func newBrowserAuthConfig(cfg cli.Flags) auth.BrowserConfig {
 		ProxyAdminGroup: cfg.TrustedAdminGroup,
 		OIDC: auth.OIDCConfig{
 			ClientID:      cfg.OIDC.ClientID,
-			ClientSecret:  cfg.OIDC.ClientSecret,
+			ClientSecret:  cfg.OIDC.ClientSecret.Reveal(),
 			Issuer:        cfg.OIDC.Issuer,
-			SessionSecret: cfg.OIDC.SessionSecret,
+			SessionSecret: cfg.OIDC.SessionSecret.Reveal(),
 			PublicURL:     cfg.Server.PublicURL,
 			GroupClaim:    cfg.OIDC.GroupClaim,
 			AdminGroup:    cfg.OIDCAdminGroup,

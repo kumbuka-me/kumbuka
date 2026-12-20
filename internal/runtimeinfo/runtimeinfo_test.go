@@ -19,7 +19,7 @@ func TestManagedConfigurationUsesExactOrigins(t *testing.T) {
 			ListenAddress:           "127.0.0.1:9090",
 			ManagementListenAddress: "127.0.0.1:9091",
 		},
-		Database: appkitconfig.Postgres{URL: "postgres://example/kumbuka"},
+		Database: appkitconfig.Postgres{URL: tinyflags.NewSecret("postgres://example/kumbuka")},
 		Overrides: tinyflags.Overrides{
 			"listen-address": {
 				Value: "127.0.0.1:9090",
@@ -153,8 +153,8 @@ func TestNewRedactsManagedSecrets(t *testing.T) {
 	t.Parallel()
 
 	cfg := cli.Flags{
-		Database:                  appkitconfig.Postgres{URL: "postgres://secret@example/kumbuka"},
-		OIDC:                      appkitconfig.OIDC{ClientSecret: "client-secret", SessionSecret: "01234567890123456789012345678901"},
+		Database:                  appkitconfig.Postgres{URL: tinyflags.NewSecret("postgres://secret@example/kumbuka")},
+		OIDC:                      appkitconfig.OIDC{ClientSecret: tinyflags.NewSecret("client-secret"), SessionSecret: tinyflags.NewSecret("01234567890123456789012345678901")},
 		PluginUpdateCheckInterval: 15 * time.Minute,
 	}
 
@@ -175,7 +175,7 @@ func TestNewRedactsManagedSecrets(t *testing.T) {
 	assert.Equal(t, "Configured", authentication.Items[11].Value)
 	assert.Equal(t, "Configured", authentication.Items[12].Value)
 	assert.NotContains(t, authentication.Items[10].Value, "client-secret")
-	assert.NotContains(t, authentication.Items[11].Value, cfg.OIDC.SessionSecret)
+	assert.NotContains(t, authentication.Items[11].Value, cfg.OIDC.SessionSecret.Reveal())
 }
 
 // TestManagedConfigurationReportsDisabledMetrics verifies administrators can see the effective deployment setting.
