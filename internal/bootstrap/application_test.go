@@ -41,9 +41,9 @@ func TestNewBrowserAuthConfigMapsDeploymentSettings(t *testing.T) {
 		},
 		OIDC: appkitconfig.OIDC{
 			ClientID:      "kumbuka",
-			ClientSecret:  "client-secret",
+			ClientSecret:  tinyflags.NewSecret("client-secret"),
 			Issuer:        "https://id.example",
-			SessionSecret: "01234567890123456789012345678901",
+			SessionSecret: tinyflags.NewSecret("01234567890123456789012345678901"),
 			GroupClaim:    "roles",
 		},
 	}
