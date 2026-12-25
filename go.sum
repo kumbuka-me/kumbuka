@@ -21,8 +21,8 @@ github.com/go-jose/go-jose/v4 v4.1.9 h1:pKfeQkig1NmgK4hJrZYXLEYURXfoJB61Larw0uIW
 github.com/go-jose/go-jose/v4 v4.1.9/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
 github.com/go-quickjs/go-intl v0.11.0 h1:hp5nZFeAC9P7J0cfYZTGxrYcj1jq80N/vAdfVTUFuf0=
 github.com/go-quickjs/go-intl v0.11.0/go.mod h1:pvD6WrMrfeqNV58e+GuQN8ss9k8NZvHJ9YVkAQeuSHw=
-github.com/go-quickjs/go-quickjs v0.49.2 h1:5xSR2RUsOKa/9aqNE3c22NolQww3JLxxPIZd0Bab21U=
-github.com/go-quickjs/go-quickjs v0.49.2/go.mod h1:p6lsSiR1wt+gI4tsikVU4coMCOVRFMH1v9v2xbVqHqs=
+github.com/go-quickjs/go-quickjs v0.49.3 h1:cmOPNVLw5avEXowoaIoGGDBvJK978gETkUPT8hKK4oQ=
+github.com/go-quickjs/go-quickjs v0.49.3/go.mod h1:p6lsSiR1wt+gI4tsikVU4coMCOVRFMH1v9v2xbVqHqs=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/gorilla/css v1.0.1 h1:ntNaBIghp6JmvWnxbZKANoLyuXTPZ4cAMlo6RyhlbO8=
