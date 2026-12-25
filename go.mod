@@ -10,7 +10,7 @@ require (
 	github.com/containeroo/tinyflags v0.19.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-jose/go-jose/v4 v4.1.9
-	github.com/go-quickjs/go-quickjs v0.49.2
+	github.com/go-quickjs/go-quickjs v0.49.3
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/kaugesaar/lucide-go v0.49.0
 	github.com/kumbuka-me/sdk v0.34.0
